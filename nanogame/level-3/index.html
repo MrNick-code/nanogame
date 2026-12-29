@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nano lab: ring under heat</title>
+<meta name="claude:search" content="A browser physics game level about a silicon microring resonator that drifts as a nearby driver heats it. The player chooses the length of a phase-change Sb2S3 cell, then fires heat pulses to pull the resonance back onto the laser while keeping light flowing through the ring. Dark photonic-chip look with a live ring drawing, a pixel postcard that turns to static as the signal fades, signal bars, a transmission spectrum and a leaderboard.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--panel:#121a33;--line:#24305a;--ink:#e8eefc;--mut:#9aa7cc;--si:#39c6ff;--sb:#ffb020;--sba:#ffe3a3;--hot:#ff4d5e;--ok:#4be3a0}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.num{font-family:"Space Grotesk",Inter,sans-serif}
+button,input{font:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:baseline;justify-content:space-between;padding:10px 20px 6px;max-width:1240px;margin:auto}
+header h1{margin:0;font-size:clamp(24px,3vw,32px);line-height:1.05}
+header p{margin:0;color:var(--mut);font-size:14px}
+.round{font-family:"Space Grotesk";color:var(--sb);font-size:15px}
+</style>
+<header>
+  <div><a id="menuLink" hidden href="#" style="display:inline-block;color:var(--mut);font-weight:600;font-size:14px;text-decoration:none">← All levels</a><h1>Keep the light flowing</h1><p>Level · Nanothermal effects (week 4): a driver heats your silicon ring</p></div>
+  <div class="round" id="roundLbl">Chip 1</div>
+</header>
+
+<style>
+main{max-width:1240px;margin:auto;padding:0 20px 24px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:12px}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
+canvas{display:block;width:100%}
+#chip{aspect-ratio:16/8}
+#spec{aspect-ratio:16/6}
+.meter{height:18px;border-radius:9px;background:#0a0f1f;border:1px solid var(--line);position:relative;overflow:hidden;margin:6px 0 2px}
+.meter i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#1c6fd6,var(--si));width:0}
+.meter b{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;justify-content:space-between}
+.stat{font-size:13px;color:var(--mut)}
+.stat .num{display:block;font-size:19px;color:var(--ink);line-height:1.1}
+.controls{margin-top:6px}
+.controls label{display:block;font-size:14px;margin-top:4px}
+.controls input[type=range]{height:30px}
+</style>
+<main>
+  <section class="card">
+    <canvas id="chip" aria-label="Drawing of the ring, the driver and the Sb2S3 cell"></canvas>
+    <div class="row">
+      <div class="stat">Driver heating <span class="num" id="tLbl">0.0 K</span></div>
+      <div class="stat">Resonance offset <span class="num" id="dLbl">0 pm</span></div>
+      <div class="stat">Levels left <span class="num" id="nLbl">32</span></div>
+      <div class="stat">Heater <span class="num" id="hLbl">0 µW</span></div>
+      <div class="stat">Energy used <span class="num" id="eLbl">0 µJ</span></div>
+      <div class="stat">Time on target <span class="num" id="oLbl">0 %</span></div>
+      <div class="stat">Light behind ring <span class="num" id="iLbl">0 %</span></div>
+    </div>
+    <div class="meter" aria-hidden="true"><i id="mFill"></i><b id="mTgt"></b></div>
+    <div class="stat" id="tgtLbl">Target at the end: 60 %</div>
+    <div class="controls">
+      <label for="len">Length of the Sb<sub>2</sub>S<sub>3</sub> cell: <span class="num" id="lenLbl">6.0 µm</span></label>
+      <input type="range" id="len" min="0.5" max="20" step="0.5" value="6">
+      <label for="heat">Heater power: <span class="num" id="heatLbl">0 µW</span> <span class="stat">(arrow keys ↑ ↓)</span></label>
+      <input type="range" id="heat" min="0" max="600" step="5" value="0" disabled>
+      <div class="btns">
+        <button class="go" id="start">Lock design and start driver</button>
+        <button class="fire" id="fire" disabled>Fire pulse (space)</button>
+        <button id="next" disabled>New chip</button>
+      </div>
+      <div class="msg" id="msg"></div>
+        </div>
+  </section>
+
+<style>
+.side{display:grid;gap:12px;align-content:start}
+.rx{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}
+#rx{aspect-ratio:16/9;border-radius:10px;image-rendering:pixelated;background:#05070f;border:2px solid #24305a}
+.rxhead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:8px}
+.rxhead h2{margin:0;font-size:20px}
+#rxState{font-family:"Space Grotesk";font-size:18px;font-weight:700}
+.bars{display:flex;gap:4px;align-items:flex-end;height:56px}
+.bars i{width:12px;border-radius:3px;background:#24305a}
+.bars i.on{background:var(--si);box-shadow:0 0 10px rgba(57,198,255,.6)}
+</style>
+  <div class="side">
+  <section class="card">
+    <div class="rxhead"><h2>On the other side of the ring</h2><span id="rxState">Crystal clear</span></div>
+    <div class="rx">
+      <canvas id="rx" aria-label="The picture your friend receives through the ring"></canvas>
+      <div style="text-align:center">
+        <div class="bars" aria-hidden="true"><i style="height:20%"></i><i style="height:40%"></i><i style="height:60%"></i><i style="height:80%"></i><i style="height:100%"></i></div>
+        <div class="stat">Bit errors<span class="num" id="berLbl" style="font-size:18px">10⁻¹²</span></div>
+      </div>
+    </div>
+    <p class="stat" style="margin:6px 0 0">A postcard streams through your ring: less light, more bit errors, and each 24-bit pixel hit turns to static (Q = 4.75 at the 60 % target, illustrative).</p>
+  </section>
+  <section class="card">
+    <canvas id="spec" aria-label="Drop-port transmission spectrum with the laser line"></canvas>
+    <p class="stat" style="margin:6px 0 0">Ring transmission at the drop port. Red line: your laser at 1550 nm. Dashed: target.</p>
+  </section>
+  </div>
+
+<style>
+.ctl{grid-column:1/-1}
+@media(min-width:861px){.ctl dl{grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr)}}
+label{font-weight:600}
+input[type=range]{width:100%;height:44px;accent-color:var(--sb)}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+button{min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:#1b2650;color:var(--ink);cursor:pointer;font-weight:600}
+button.go{background:var(--sb);color:#1a1200;border-color:var(--sb)}
+button.fire{background:var(--hot);border-color:var(--hot);color:#fff}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--si);outline-offset:2px}
+.msg{margin-top:10px;padding:10px 12px;border-radius:10px;background:#0a0f1f;border:1px solid var(--line);min-height:48px}
+.msg.win{border-color:var(--ok)}.msg.lose{border-color:var(--hot)}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:6px 0 0;font-size:14px}
+dt{color:var(--mut)}dd{margin:0}
+details{margin-top:8px;font-size:14px;color:var(--mut)}
+summary{cursor:pointer;color:var(--ink);min-height:32px}
+.formula{font-family:"Space Grotesk";color:var(--ink)}
+</style>
+  <section class="ctl">
+    <div class="card">
+      <h2 style="margin:0;font-size:20px">Lab notebook</h2>
+      <dl>
+        <dt>Laser</dt><dd><b>λ = 1550 nm</b>, fixed</dd>
+        <dt>Thermo-optic shift</dt><dd>75 pm/K (Bogaerts 2012)</dd>
+        <dt>This chip</dt><dd><b>R = <span id="rTxt">7.5</span> µm</b>, n<sub>g</sub> = 4.3, linewidth 0.1 nm</dd>
+        <dt>Driver</dt><dd>heats the ring by up to <b><span id="dtTxt">8</span> K</b>, then eases off by 25 %</dd>
+        <dt>Sb<sub>2</sub>S<sub>3</sub> full switch</dt><dd>Δn<sub>eff</sub> = 0.018, 32 levels (Chen 2023)</dd>
+        <dt>Step spread</dt><dd>±30 % per pulse (Chen 2023)</dd>
+        <dt>Crystalline loss</dt><dd>0.024 dB/µm (Chen 2023); amorphous ≈ 0</dd>
+        <dt>Pulses</dt><dd>amorphize only: blue shift, permanent, 1.1 µJ each</dd>
+        <dt>Heater</dt><dd>red shift only, 1 µW per pm while on (Bogaerts 2012: 0.2–1.7 µW/pm)</dd>
+      </dl>
+      <details><summary>Hint: the equation</summary>
+        <p class="formula">Δλ = (L<sub>PCM</sub> / 2πR) · Δn<sub>eff</sub> · λ / n<sub>g</sub></p>
+        <p>Every chip has a different ring radius and driver heating, so work it out again each time.</p>
+        <p>Set the full shift of the cell equal to the drift 75 pm/K × ΔT and solve for L<sub>PCM</sub>. Add a little margin for the step spread, not more: unused crystalline cell stays lossy. When the driver cools, only the heater can push the resonance back to the red, and it costs power for as long as it is on.</p>
+      </details>
+    </div>
+  </section>
+<style>
+.board{grid-column:1/-1}
+table{width:100%;border-collapse:collapse;font-size:15px}
+.scroll{overflow-x:auto}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}
+th{color:var(--mut);font-weight:600;font-size:13px}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tr.me td{color:var(--sb)}
+form.save{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+form.save input{flex:1 1 180px;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:#0a0f1f;color:var(--ink);font-size:16px}
+</style>
+  <section class="card board">
+    <div class="row"><h2 style="margin:0;font-size:20px">Leaderboard</h2><span class="stat">Points = ½ average light (%) + ½ time on target (%) − holding power over the last 2 s (µW) / 10. Score = your points as % of what a perfect player gets on the same chip, so hard chips are not punished. Saved in this browser.</span></div>
+    <div class="scroll"><table><thead><tr><th>#</th><th>Name</th><th class="n">Score</th><th class="n">Light</th><th class="n">On target</th><th class="n">Holding</th><th class="n">R / ΔT</th><th class="n">Cell</th></tr></thead><tbody id="tb"></tbody></table></div>
+  </section>
+</main>
+<p class="stat" style="max-width:1240px;margin:0 auto;padding:0 20px 24px">Game time is compressed: heating takes 16 s here, then the driver eases off, and pulses may come 0.3 s apart (Chen used 1 s). Silicon waveguide loss 2 dB/cm is an assumed typical value.</p>
+
+<script>
+{
+const P={lam:1550e3,sens:75,ng:4.3,dn:0.018,N:32,vari:0.3,kc:0.024,si:2,fw:100,dT:8,tgt:0.6,Ep:1.1};
+let Lr,FSR,perUm,rc;                          // set per chip from the ring radius
+function setRing(R){
+  P.R=R;Lr=2*Math.PI*R;FSR=P.lam*P.lam/(P.ng*Lr*1e6);perUm=P.dn*P.lam/(P.ng*Lr);
+  const a=10**(-P.si*1e-4*Lr/20);             // choose coupling so the bare ring has a 0.1 nm linewidth
+  let lo=0.5,hi=0.99999;
+  for(let i=0;i<60;i++){const r=(lo+hi)/2,x=r*r*a,f=FSR/Math.PI*(1-x)/Math.sqrt(x);f>P.fw?lo=r:hi=r;}
+  rc=(lo+hi)/2;
+}
+const KEY='nanolab-ring-scores-v2';
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||[]}catch(e){return []}}
+function store(a){try{localStorage.setItem(KEY,JSON.stringify(a))}catch(e){}}
+let chipNo=0,lastId=null;
+const HEAT=16, HOLD=5, GAP=0.3, EFF=1, COOL=0.25; // EFF: µW per pm of heater shift
+const $=id=>document.getElementById(id);
+let S;
+
+function drop(det,cryst){                     // add-drop ring, drop-port power
+  const loss=P.si*1e-4*Lr+P.kc*cryst;         // dB per round trip
+  const a=10**(-loss/20), r2=rc*rc, ph=2*Math.PI*det/FSR;
+  return (1-r2)*(1-r2)*a/(1-2*r2*a*Math.cos(ph)+r2*r2*a*a);
+}
+function reset(){
+  chipNo++;setRing(5+Math.round(Math.random()*10)/2);
+  P.dT=6+Math.round(Math.random()*8)/2;          // 6–10 K in 0.5 K steps
+  P.best=bench(P.dT);
+  S={dT:P.dT,tgt:P.tgt,L:+$('len').value,phase:'design',t:0,T:0,shift:0,cryst:+$('len').value,used:0,last:-9,sum:0,cnt:0,on:0,H:0,E:0,hE:0,hT:0};
+  $('heat').value=0;$('heat').disabled=true;$('heatLbl').textContent='0 µW';
+  $('roundLbl').textContent='Chip '+chipNo;
+  $('rTxt').textContent=P.R.toFixed(1);
+  $('dtTxt').textContent=P.dT.toFixed(1);
+  $('tgtLbl').textContent=`Target at the end: ${Math.round(S.tgt*100)} %`;
+  $('mTgt').style.left=S.tgt*100+'%';
+  $('start').disabled=false;$('len').disabled=false;$('fire').disabled=true;$('next').disabled=true;
+  $('msg').className='msg';
+  $('msg').innerHTML=`New chip: ring radius <b>${P.R.toFixed(1)} µm</b>. The driver will heat it by up to <b>${P.dT.toFixed(1)} K</b>, then ease off. Choose the cell length, lock the design, then keep the resonance on the laser: pulses shift blue, the heater shifts red but burns power.`;
+  draw();
+}
+function tempAt(t,dT){const x=Math.min(1,t/HEAT),y=Math.min(1,Math.max(0,(t-HEAT)/3));
+  return dT*(x*x*(3-2*x)-COOL*y*y*(3-2*y));}
+// best score a perfect player could reach on this chip (no step spread, ideal timing)
+function bench(dT){
+  let best=1;const dt=0.01;
+  for(let L=0.5;L<=20;L+=0.5){const step=perUm*L/P.N;
+    for(const pf of [0.3,0.5])for(const th of [0,15,30]){
+      let t=0,sh=0,cr=L,used=0,last=-9,sum=0,on=0,n=0,hE=0,hT=0,I=0;
+      while(t<HEAT+HOLD){
+        let d=P.sens*tempAt(t,dT)-sh;
+        if(d>pf*step&&used<P.N&&t-last>=GAP){sh+=step;cr=Math.max(0,cr-L/P.N);used++;last=t;d-=step;}
+        const H=Math.min(600,Math.max(0,-d-th));I=drop(d+H/EFF,cr);
+        sum+=I*dt;on+=(I>=P.tgt?dt:0);n+=dt;if(t>=HEAT+3){hE+=H*dt;hT+=dt;}t+=dt;}
+      if(I<P.tgt)continue;
+      const sc=0.5*100*sum/n+0.5*100*on/n-(hE/hT)/10;if(sc>best)best=sc;}}
+  return best;
+}
+const det=()=>P.sens*S.T-S.shift+S.H/EFF;    // resonance minus laser, pm
+const inten=()=>drop(det(),S.cryst);
+
+$('len').addEventListener('input',e=>{
+  $('lenLbl').textContent=(+e.target.value).toFixed(1)+' µm';
+  if(S.phase==='design'){S.L=S.cryst=+e.target.value;draw();}
+});
+$('start').addEventListener('click',()=>{
+  S.phase='run';S.t=0;$('start').disabled=true;$('len').disabled=true;$('fire').disabled=false;$('heat').disabled=false;$('fire').focus();
+  $('msg').textContent='Driver on. Space fires a pulse (blue shift). Arrow keys or the slider set the heater (red shift).';
+  prev=performance.now();requestAnimationFrame(loop);
+});
+function fire(){
+  if(S.phase!=='run'||S.used>=P.N||S.t-S.last<GAP)return;
+  const seg=S.L/P.N;
+  S.shift+=perUm*seg*(1+P.vari*(2*Math.random()-1));
+  S.cryst=Math.max(0,S.cryst-seg);S.used++;S.last=S.t;S.E+=P.Ep;
+  if(det()<-0.5*0.1e3*0.5)S.over=true;
+}
+$('fire').addEventListener('click',fire);
+function setH(v){S.H=Math.max(0,Math.min(600,v));$('heat').value=S.H;$('heatLbl').textContent=S.H.toFixed(0)+' µW';}
+$('heat').addEventListener('input',e=>{if(S.phase==='run')setH(+e.target.value);});
+addEventListener('keydown',e=>{
+  if(S.phase!=='run')return;
+  if(e.code==='Space'){e.preventDefault();fire();}
+  else if(e.code==='ArrowUp'){e.preventDefault();setH(S.H+10);}
+  else if(e.code==='ArrowDown'){e.preventDefault();setH(S.H-10);}
+});
+$('next').addEventListener('click',reset);
+
+let prev=0;
+function loop(now){
+  const dt=Math.min(0.05,(now-prev)/1000);prev=now;
+  S.t+=dt;
+  const x=Math.min(1,S.t/HEAT),y=Math.min(1,Math.max(0,(S.t-HEAT)/3));
+  S.T=S.dT*(x*x*(3-2*x)-COOL*y*y*(3-2*y));
+  S.E+=S.H*dt;
+  if(S.t>=HEAT+3){S.hE+=S.H*dt;S.hT+=dt;}
+  const In=inten();S.sum+=In*dt;S.cnt+=dt;if(In>=S.tgt)S.on+=dt;
+  draw();
+  if(S.t<HEAT+HOLD)requestAnimationFrame(loop);else finish();
+}
+function finish(){
+  S.phase='done';$('fire').disabled=true;$('heat').disabled=true;$('next').disabled=false;
+  const I=inten(),win=I>=S.tgt,need=P.sens*S.dT/perUm,left=S.cryst,light=100*S.sum/S.cnt;
+  const onT=100*S.on/S.cnt,hold=S.hT?S.hE/S.hT:S.H,raw=0.5*light+0.5*onT-hold/10,score=Math.max(0,Math.min(100,Math.round(100*raw/P.best)));
+  let why='';
+  if(S.L<need*0.97)why=`Your cell was too short: it can shift ${(perUm*S.L).toFixed(0)} pm, but the drift was ${(P.sens*S.dT).toFixed(0)} pm.`;
+  else if(Math.abs(det())>40)why=`The resonance ended ${det().toFixed(0)} pm from the laser. ${det()<0?'More heater would have pulled it back to the red.':'One more pulse would have pulled it back to the blue.'}`;
+  else if(left>1)why=`${left.toFixed(1)} µm of the cell stayed crystalline and costs ${(P.kc*left).toFixed(2)} dB per round trip.`;
+  else why='Close to the shortest cell that does the job.';
+  $('msg').className='msg '+(win?'win':'lose');
+  $('msg').innerHTML=`<b>${win?'Link kept':'Link lost'}</b>: ${Math.round(I*100)} % at the end (target ${Math.round(S.tgt*100)} %). Average light ${light.toFixed(0)} %, on target ${onT.toFixed(0)} % of the time, holding power ${hold.toFixed(0)} µW over the last 2 s (the heater must stay on; the Sb<sub>2</sub>S<sub>3</sub> correction costs nothing to hold)${win?`. Score <b>${score} %</b> of the best possible on this chip (${raw.toFixed(0)} of ${P.best.toFixed(0)} points)`:''}.<br>Minimum cell for R = ${P.R.toFixed(1)} µm: 75 × ${S.dT} / ${perUm.toFixed(0)} = <b>${need.toFixed(1)} µm</b>. You chose ${S.L.toFixed(1)} µm. ${why}`+
+    (win?`<form class="save" id="save"><input id="who" maxlength="20" placeholder="Your name" aria-label="Your name" required><button class="go">Save score</button></form>`:'');
+  if(win){
+    $('who').focus();
+    $('save').addEventListener('submit',e=>{
+      e.preventDefault();
+      const name=$('who').value.trim().slice(0,20)||'Anonymous';
+      lastId=Date.now();
+      const a=load();a.push({id:lastId,name,score,light:Math.round(light),on:Math.round(onT),hold:Math.round(hold),R:P.R,dT:P.dT,L:S.L});
+      a.sort((x,y)=>y.score-x.score);store(a.slice(0,50));board();
+      $('save').replaceWith(Object.assign(document.createElement('p'),{textContent:'Saved. Press New chip to play again.'}));
+      $('next').focus();
+    });
+  } else $('next').focus();
+}
+function board(){
+  const tb=$('tb');tb.textContent='';
+  const a=load();
+  if(!a.length){const tr=tb.insertRow(),td=tr.insertCell();td.colSpan=8;td.textContent='No scores yet. Keep the link alive to get on the board.';return;}
+  a.slice(0,10).forEach((e,i)=>{
+    const tr=tb.insertRow();if(e.id===lastId)tr.className='me';
+    [i+1,e.name,e.score+' %',e.light+' %',(e.on??'–')+(e.on!=null?' %':''),(e.hold!=null?e.hold+' µW':'–'),e.R.toFixed(1)+' µm'+(e.dT?' / '+e.dT.toFixed(1)+' K':''),e.L.toFixed(1)+' µm'].forEach((v,j)=>{
+      const td=tr.insertCell();td.textContent=v;if(j>1)td.className='n';});
+  });
+}
+function fit(c){const r=c.getBoundingClientRect(),d=devicePixelRatio||1;
+  if(c.width!==Math.round(r.width*d)){c.width=Math.round(r.width*d);c.height=Math.round(r.height*d);}
+  const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);return [g,r.width,r.height];}
+
+function draw(){
+  const I=inten(),D=det();
+  $('tLbl').textContent=S.T.toFixed(1)+' K';
+  $('dLbl').textContent=(D>=0?'+':'')+D.toFixed(0)+' pm';
+  $('nLbl').textContent=P.N-S.used;
+  $('iLbl').textContent=Math.round(I*100)+' %';
+  $('hLbl').textContent=S.H.toFixed(0)+' µW';
+  $('eLbl').textContent=S.E.toFixed(0)+' µJ';
+  $('oLbl').textContent=(S.cnt?Math.round(100*S.on/S.cnt):0)+' %';
+  $('mFill').style.width=Math.min(100,I*100)+'%';
+  chip(I);spec(D);rx(I);
+}
+
+function chip(I){
+  const [g,w,h]=fit($('chip'));g.clearRect(0,0,w,h);
+  const cx=w*0.44,cy=h*0.5,R=Math.min(w,h)*0.27,yb=cy+R+9,yd=cy-R-9;
+  // driver and heat
+  const heat=S.T/14,dx=w*0.86;
+  for(let i=5;i>0;i--){g.beginPath();g.arc(dx,cy,i*R*0.32,Math.PI*0.62,Math.PI*1.38);
+    g.strokeStyle=`rgba(255,77,94,${0.08+0.5*heat/i})`;g.lineWidth=2;g.stroke();}
+  g.fillStyle=`rgb(${60+195*heat},${40+20*heat},${70})`;g.strokeStyle='#ff4d5e';g.lineWidth=1.5;
+  g.beginPath();g.roundRect(dx-4,cy-28,w*0.11,56,8);g.fill();g.stroke();
+  g.fillStyle='#e8eefc';g.font='600 13px Inter';g.textAlign='center';
+  g.fillText('driver',dx+w*0.055-4,cy+5);
+  // waveguides
+  g.lineCap='round';
+  g.strokeStyle='#1e6fb3';g.lineWidth=6;
+  g.beginPath();g.moveTo(w*0.04,yb);g.lineTo(w*0.74,yb);g.stroke();
+  g.beginPath();g.moveTo(w*0.13,yd);g.lineTo(w*0.74,yd);g.stroke();
+  // light glow on drop
+  g.strokeStyle=`rgba(57,198,255,${0.15+0.85*I})`;g.lineWidth=4;
+  g.beginPath();g.moveTo(w*0.13,yd);g.lineTo(cx,yd);g.stroke();
+  g.strokeStyle='#ff4d5e';g.lineWidth=2;g.beginPath();g.moveTo(w*0.04,yb);g.lineTo(w*0.16,yb);g.stroke();
+  // ring
+  g.shadowColor='#39c6ff';g.shadowBlur=18*I;
+  g.strokeStyle=`rgba(57,198,255,${0.35+0.65*I})`;g.lineWidth=7;
+  g.beginPath();g.arc(cx,cy,R,0,2*Math.PI);g.stroke();g.shadowBlur=0;
+  // Sb2S3 cell: amorphous part then crystalline part, on the left of the ring
+  const span=2*Math.PI*S.L/Lr,a0=Math.PI-span/2,am=span*(1-S.cryst/S.L);
+  g.lineWidth=11;
+  g.strokeStyle='#ffe3a3';g.beginPath();g.arc(cx,cy,R,a0,a0+am);g.stroke();
+  g.strokeStyle='#ffb020';g.beginPath();g.arc(cx,cy,R,a0+am,a0+span);g.stroke();
+  // heater under the cell
+  g.strokeStyle='#8c3b06';g.lineWidth=3;g.beginPath();g.arc(cx,cy,R-11,a0,a0+span);g.stroke();
+  // tuning heater on the right of the ring
+  const hg=S.H/600;
+  g.shadowColor='#ff7a1a';g.shadowBlur=14*hg;
+  g.strokeStyle=`rgba(255,${150-90*hg},40,${0.35+0.65*hg})`;g.lineWidth=4;
+  g.beginPath();g.arc(cx,cy,R+12,-0.45,0.45);g.stroke();g.shadowBlur=0;
+  g.fillStyle='#ffb27a';g.font='12px Inter';g.textAlign='left';
+  g.fillText('heater',cx+R+20,cy+R*0.55);
+  // labels
+  g.fillStyle='#9aa7cc';g.font='12px Inter';g.textAlign='left';
+  g.fillText('laser in',w*0.04,yb+20);g.fillText('drop port → photodiode',w*0.13,yd-10);
+  g.fillStyle='#ffb020';g.textAlign='right';
+  g.fillText('Sb₂S₃ '+S.L.toFixed(1)+' µm',cx-R-14,cy-6);
+  g.fillStyle='#9aa7cc';g.fillText('crystalline '+S.cryst.toFixed(1)+' µm',cx-R-14,cy+12);
+  g.textAlign='center';g.fillStyle='#e8eefc';g.font='600 13px "Space Grotesk"';
+  g.fillText('Si ring',cx,cy-2);g.font='12px Inter';g.fillStyle='#9aa7cc';g.fillText('R = '+P.R.toFixed(1)+' µm',cx,cy+15);
+}
+
+function spec(D){
+  const [g,w,h]=fit($('spec'));g.clearRect(0,0,w,h);
+  const l=44,rt=w-10,tp=10,bt=h-30,X=v=>l+(v+500)/1000*(rt-l),Y=v=>bt-v*(bt-tp);
+  g.strokeStyle='#24305a';g.lineWidth=1;g.fillStyle='#9aa7cc';g.font='12px Inter';
+  g.textAlign='right';
+  for(const v of [0,0.25,0.5,0.75,1]){g.beginPath();g.moveTo(l,Y(v));g.lineTo(rt,Y(v));g.stroke();g.fillText(v*100+'%',l-6,Y(v)+4);}
+  g.textAlign='center';
+  for(const v of [-400,-200,0,200,400]){g.fillText((v>0?'+':'')+v,X(v),bt+16);}
+  g.fillText('wavelength offset from laser (pm)',(l+rt)/2,h-2);
+  // target
+  g.setLineDash([5,5]);g.strokeStyle='#e8eefc';g.beginPath();g.moveTo(l,Y(S.tgt));g.lineTo(rt,Y(S.tgt));g.stroke();g.setLineDash([]);
+  // spectrum
+  g.beginPath();
+  for(let i=0;i<=300;i++){const v=-500+i*1000/300,y=drop(v-D,S.cryst);i?g.lineTo(X(v),Y(y)):g.moveTo(X(v),Y(y));}
+  g.strokeStyle='#39c6ff';g.lineWidth=2.5;g.stroke();
+  g.lineTo(X(500),bt);g.lineTo(X(-500),bt);g.closePath();g.fillStyle='rgba(57,198,255,.12)';g.fill();
+  // laser
+  g.strokeStyle='#ff4d5e';g.lineWidth=2;g.beginPath();g.moveTo(X(0),tp);g.lineTo(X(0),bt);g.stroke();
+}
+
+// ---- receiver: a pixel postcard sent through the ring ----
+const PW=64,PH=40,pc=document.createElement('canvas');pc.width=PW;pc.height=PH;
+const pg=pc.getContext('2d'),base=pg.createImageData(PW,PH);
+{ // paint an original sunset scene once
+  const d=base.data,mix=(a,b,t)=>a.map((v,i)=>Math.round(v+(b[i]-v)*t));
+  for(let y=0;y<PH;y++)for(let x=0;x<PW;x++){
+    let c=mix([20,24,70],[255,140,80],y/26);                         // sky
+    if((x-44)**2+(y-17)**2<36)c=[255,214,110];                        // sun
+    const m1=26-9*Math.exp(-((x-16)**2)/90),m2=29-7*Math.exp(-((x-40)**2)/60);
+    if(y>m2)c=[86,56,112];if(y>m1)c=[54,40,92];                      // mountains
+    if(y>=30){c=mix([40,60,130],[20,30,80],(y-30)/10);                // lake
+      if(Math.abs(x-44)<6-(y-30)*0.4&&(y+x)%3)c=[255,190,110];}       // sun reflection
+    if(y>=34&&(x*7+y*3)%11===0)c=[120,150,220];                       // ripples
+    const k=(y*PW+x)*4;d[k]=c[0];d[k+1]=c[1];d[k+2]=c[2];d[k+3]=255;
+  }
+}
+const img=pg.createImageData(PW,PH);
+function erfc(x){const t=1/(1+0.3275911*x);return t*(0.254829592+t*(-0.284496736+t*(1.421413741+t*(-1.453152027+t*1.061405429))))*Math.exp(-x*x);}
+function rx(I){
+  const Q=4.75*I/0.6,ber=Math.max(1e-15,0.5*erfc(Q/Math.SQRT2));
+  const pBad=1-Math.pow(1-ber,24),src=base.data,dst=img.data;
+  for(let k=0;k<src.length;k+=4){
+    if(Math.random()<pBad){const v=Math.random()*255;dst[k]=v;dst[k+1]=v*(0.6+0.4*Math.random());dst[k+2]=v;}
+    else{dst[k]=src[k];dst[k+1]=src[k+1];dst[k+2]=src[k+2];}
+    dst[k+3]=255;
+  }
+  pg.putImageData(img,0,0);
+  const [g,w,h]=fit($('rx'));g.imageSmoothingEnabled=false;g.drawImage(pc,0,0,w,h);
+  if(I<0.08){g.fillStyle='rgba(5,7,15,.75)';g.fillRect(0,0,w,h);g.fillStyle='#ff4d5e';
+    g.font='700 22px "Space Grotesk",Inter';g.textAlign='center';g.fillText('NO SIGNAL',w/2,h/2+8);}
+  const lit=ber<1e-12?5:ber<1e-9?4:ber<1e-6?3:ber<1e-3?2:ber<0.05?1:0;
+  document.querySelectorAll('.bars i').forEach((b,i)=>b.classList.toggle('on',i<lit));
+  const e=Math.floor(Math.log10(ber)),sup='⁰¹²³⁴⁵⁶⁷⁸⁹';
+  $('berLbl').textContent=ber<1e-14?'< 10⁻¹⁴':'10⁻'+String(-e).split('').map(c=>sup[+c]).join('');
+  const st=lit>=4?['Crystal clear','#4be3a0']:lit===3?['Clear','#39c6ff']:lit===2?['Grainy','#ffb020']:lit===1?['Breaking up','#ff8a4d']:['Lost','#ff4d5e'];
+  $('rxState').textContent=st[0];$('rxState').style.color=st[1];
+}
+new ResizeObserver(()=>S&&draw()).observe($('chip'));
+board();reset();
+}
+</script>
+<script>try{const mu=new URLSearchParams(location.search).get("menu");if(mu&&!/^\s*javascript:/i.test(mu)){const a=document.getElementById("menuLink");a.href=mu;a.hidden=false}}catch(e){}</script>
+</body>
+</html>

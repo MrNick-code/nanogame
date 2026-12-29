@@ -1,0 +1,12 @@
+Parameters: alpha=0.02, B_K=0.5 T, Delta=43, T=300 K, TMR=124% -> eta=0.619
+
+1) Critical current  I_c = (4e/hbar)(alpha/eta) Delta kB T = 35.0 uA   (measured on a 40 nm CoFeB/MgO junction: 49 uA)
+2) Precession frequency (simulated) = 14.00 GHz;  analytic gamma*B_K*cos(theta)/2pi = 13.94 GHz
+3) Switching from state 1 (AP) to 0 (P): median of 200 runs with thermal noise at 300 K
+   I/I_c   simulated     zero-T analytic  tau = ln(pi/2theta0)/[alpha gamma B_K (I/I_c-1)]
+    0.5     no switch in 34 ns   no switch (I < I_c)
+    0.9     6.49 ns              no switch (I < I_c)
+    1.5     1.73 ns              3.04 ns
+    2.0     1.12 ns              1.52 ns
+    2.5     0.84 ns              1.01 ns
+    3.0     0.68 ns              0.76 ns

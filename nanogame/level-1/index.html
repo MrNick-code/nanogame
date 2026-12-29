@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tunnelling escape</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <a id="menuLink" hidden href="#" style="display:inline-block;margin-bottom:6px;color:var(--mute);font-weight:600;text-decoration:none">← All levels</a>
+  <header><h1>Tunnelling escape</h1><p id="hud"></p></header>
+  <p id="mission" aria-live="polite"></p>
+  <canvas id="view" width="800" height="360" role="img" aria-label="Energy diagram with barrier and electrons"></canvas>
+  <section id="controls">
+    <label>Electron energy E <output></output><input id="E" type="range" min="0.2" max="4.9" step="0.01"></label>
+    <label>Barrier height V₀ <output></output><input id="V" type="range" min="0.5" max="5" step="0.01"></label>
+    <label>Barrier width d <output></output><input id="d" type="range" min="0.05" max="1" step="0.01"></label>
+    <div class="bar"><button id="fire">Launch 100 electrons</button><button id="next" hidden>Next level</button><button id="restart" class="ghost">Restart</button></div>
+  </section>
+  <section id="result" class="stats" hidden></section>
+  <p class="note">Electrons are launched at the barrier with the energy E. The transmission probability is only revealed after the launch. Points depend on how close it is to the target, whatever you set. In levels 3 to 5 two parameters are fixed.</p>
+</main>
+<dialog id="end"><h2>Run complete</h2><p></p><button>Play again</button></dialog>
+<script src="game.js"></script>
+<script>try{const mu=new URLSearchParams(location.search).get("menu");if(mu&&!/^\s*javascript:/i.test(mu)){const a=document.getElementById("menuLink");a.href=mu;a.hidden=false}}catch(e){}</script>
+</body>
+</html>

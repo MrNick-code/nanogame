@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nanophysics game</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Inter:wght@400;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#1d1830;--panel:#272140;--ink:#f3efe6;--mute:#a9a2c0;--acc:#ffc94d}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;display:grid;place-items:center;padding:24px 16px}
+main{width:min(980px,100%)}
+h1{font:700 clamp(36px,7vw,52px)/1.05 "Chakra Petch",sans-serif;margin:0}
+p.sub{color:var(--mute);margin:8px 0 28px;max-width:60ch}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:16px}
+a.lvl{display:flex;flex-direction:column;gap:6px;background:var(--panel);border:2px solid #3d3560;border-radius:16px;padding:20px;color:inherit;text-decoration:none;min-height:190px}
+a.lvl:hover,a.lvl:focus-visible{border-color:var(--acc);outline:none}
+.n{font:700 14px "Chakra Petch",sans-serif;color:var(--acc)}
+.t{font:700 26px/1.1 "Chakra Petch",sans-serif}
+.w{color:var(--mute);font-size:14px}
+.d{color:#ddd6ef;font-size:15px;margin-top:auto}
+.soon{opacity:.55;pointer-events:none}
+footer{color:var(--mute);font-size:13px;margin-top:28px}
+</style>
+</head>
+<body>
+<main>
+ <h1>Nanophysics game</h1>
+ <p class="sub">Three levels, each built on a nanoscale effect from a different week of the course. Every level takes a few minutes.</p>
+ <div class="grid" id="grid"></div>
+ <footer>Nanotechnologies and Nanoelectronics 2026/27 · Final project</footer>
+</main>
+<script>
+{
+// Edit this list: one entry per level. "href" is the level's start page, relative to this file.
+// Set ready:false to show a level as "coming soon".
+const LEVELS=[
+ {title:"Tunnelling Escape",week:"Week 1 · Quantum tunnelling",href:"level-1/index.html?menu=../index.html",
+  desc:"Tune energy, barrier height and width to hit a target transmission probability.",ready:true},
+ {title:"Bit Dash",week:"Week 3 · Spintronics",href:"bit-dash/index.html?menu=../index.html",
+  desc:"Write MRAM bits with spin-transfer torque, on the beat.",ready:true},
+ {title:"Keep the Light Flowing",week:"Week 4 · Nanothermal effects",href:"level-3/index.html?menu=../index.html",
+  desc:"Size an Sb2S3 cell and fire pulses to keep a heated silicon ring on the laser.",ready:true}];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+document.getElementById("grid").innerHTML=LEVELS.map((l,i)=>`<a class="lvl${l.ready?"":" soon"}" href="${esc(l.href)}">
+ <span class="n">LEVEL ${i+1}${l.ready?"":" · coming soon"}</span><span class="t">${esc(l.title)}</span><span class="w">${esc(l.week)}</span><span class="d">${esc(l.desc)}</span></a>`).join("");
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bit Dash</title>
+<meta name="claude:search" content="Bit Dash is a rhythm game about spintronics: MRAM cells scroll toward a write zone and the player holds a direction key to send a spin-polarised current through each magnetic tunnel junction, flipping its free layer with spin-transfer torque before the read line checks the bit, while keeping the current in a safe zone that moves with cell size. A step-by-step interactive tutorial explains every part of the screen. It looks like a dark arcade runner with live electrons, a magnetisation sphere and current and voltage gauges, set to a calm lo-fi beat, similar to Geometry Dash.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Inter:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<style>
+:root{color-scheme:dark;--bg:#1d1830;--panel:#272140;--ink:#f3efe6;--mute:#a9a2c0;--p:#4d7cff;--ap:#ff5a5f;--up:#ffc94d;--dn:#5be0e6;--acc:#ffc94d}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+h1,h2,.k,button{font-family:"Chakra Petch",Inter,sans-serif}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block}
+.ov{position:fixed;inset:0;display:grid;place-items:center;padding:16px;background:rgb(18 14 32/.72);z-index:5}
+.ov[hidden],a[hidden]{display:none!important}
+.card{width:min(560px,100%);max-height:100%;overflow:auto;background:var(--panel);border:2px solid #3d3560;border-radius:18px;padding:26px 26px 22px;box-shadow:0 20px 60px rgb(0 0 0/.5)}
+.card h1{margin:0;font-size:clamp(40px,9vw,56px);line-height:1.05;letter-spacing:.5px}
+.card h1 b{color:var(--ap)}.card h1 i{color:var(--p);font-style:normal}
+.card h2{margin:0 0 4px;font-size:30px;line-height:1.1}
+.tag{margin:6px 0 18px;color:var(--mute)}
+button.big{display:block;width:100%;min-height:56px;border:0;border-radius:12px;background:var(--acc);color:#231a00;font-size:24px;font-weight:700;cursor:pointer;letter-spacing:1px}
+button.big:hover{filter:brightness(1.08)}button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:3px}
+button.ghost{background:transparent;border:2px solid #4b4370;color:var(--ink);min-height:48px;border-radius:12px;font-size:18px;cursor:pointer;padding:0 18px}
+.vol{display:flex;align-items:center;gap:12px;margin:18px 0 8px}
+.vol label{font-weight:600;white-space:nowrap}
+.vol input{flex:1;accent-color:var(--acc);height:44px}
+.vol output{width:3ch;text-align:right;color:var(--mute)}
+.hard{display:flex;align-items:center;gap:12px;min-height:44px;margin:2px 0 6px;cursor:pointer}
+.hard input{width:22px;height:22px;accent-color:#ff6b70;flex:none;margin:0}
+.hard b{display:block;color:#ff8a8e}.hard small{display:block;color:var(--mute);font-size:14px;line-height:1.3}
+.legend{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 14px;margin:14px 0 0;align-items:center}
+.k{display:inline-flex;gap:4px;flex-wrap:wrap}
+.k span,.key{display:inline-grid;place-items:center;min-width:34px;height:32px;padding:0 7px;border-radius:7px;background:#3a3358;border-bottom:3px solid #1b1630;font-weight:700;font-size:15px;font-family:"Chakra Petch",sans-serif}
+.key{min-width:28px;height:26px;font-size:14px;vertical-align:middle;margin:0 2px}
+.legend p{margin:0;color:#ddd6ef;font-size:15px}
+.legend p em{font-style:normal;font-weight:600}
+.c0{color:var(--p)}.c1{color:var(--ap)}
+.row{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}.row>*{flex:1}
+.res{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
+.res div{background:#1f1a35;border-radius:10px;padding:10px}
+.res b{display:block;font:700 26px/1.1 "Chakra Petch",sans-serif}
+.res small{color:var(--mute);font-size:13px}
+details{margin-top:12px;color:#ddd6ef;font-size:14px}
+summary{cursor:pointer;font-weight:600;min-height:32px}
+.eqs{display:grid;gap:10px;margin-top:8px}
+.eq{background:#1f1a35;border-radius:10px;padding:10px 12px}
+.eq b{display:block;font-size:13px;color:var(--mute);font-weight:600;margin-bottom:2px}
+.eq .tex{display:block;overflow-x:auto;overflow-y:hidden;color:#fff;font-size:15px;padding:2px 0}.eq .tex .katex-display{margin:6px 0}.eq .tex.raw{font:500 14px/1.6 "Chakra Petch",sans-serif;overflow-wrap:anywhere}
+.eq .val{display:block;color:#ffc94d;font-size:13px;font-weight:600}
+.eq .use{display:block;color:#cfc8e4;font-size:13px;margin-top:4px}.eq .use::before{content:"In the game: ";color:#8ff0a4;font-weight:600}
+.eq small{display:block;color:#cfc8e4;font-size:13px;margin-top:2px}
+table{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}
+td{padding:4px 6px;border-top:1px solid #3d3560;vertical-align:top}
+td:last-child{white-space:nowrap;font-weight:600;text-align:right}
+#pad{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:10px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));z-index:3}
+#pad button{min-width:64px;min-height:56px;border-radius:14px;border:2px solid #4b4370;background:rgb(39 33 64/.92);color:var(--ink);font:700 18px "Chakra Petch",sans-serif;touch-action:none}
+#pad button.on{background:#4b4370}
+#pad .w0{border-color:var(--p)}#pad .w1{border-color:var(--ap)}
+#pad[hidden]{display:none}
+#tut{position:fixed;z-index:4;width:min(430px,calc(100% - 24px));background:#2a2347;border:2px solid var(--acc);border-radius:14px;padding:14px 16px 12px;box-shadow:0 12px 40px rgb(0 0 0/.55);font-size:16px;line-height:1.45}
+#tut[hidden]{display:none}
+#tut p{margin:0}
+#tut .hint{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px;color:var(--acc);font-size:14px;font-weight:600}
+#tut .hint button{background:transparent;border:0;color:var(--mute);font:600 13px Inter,sans-serif;cursor:pointer;min-height:32px;padding:0 4px;text-decoration:underline}
+#tut .step{color:var(--mute);font-size:12px;font-weight:600;margin-bottom:4px}
+</style>
+<canvas id="cv"></canvas>
+
+<div class="ov" id="home">
+ <div class="card">
+  <a id="menuLink" hidden href="#" style="display:inline-block;margin-bottom:8px;color:var(--mute);font-weight:600;text-decoration:none">← All levels</a>
+  <h1>Bit <b>D</b><i>a</i>sh</h1>
+  <p class="tag">Write MRAM bits with spin-transfer torque, on the beat.</p>
+  <button class="big" id="start">START</button>
+  <div class="vol"><label for="vol">Volume</label><input id="vol" type="range" min="0" max="100" value="60"><output id="volv">60</output></div>
+  <label class="hard"><input type="checkbox" id="hard"><span><b>Hard mode</b><small>Faster beat, narrower green zone, a different song</small></span></label>
+  <div class="legend">
+   <div class="k"><span>↑</span><span>W</span></div><p>Hold to write <em class="c0">0</em> (free layer <em class="c0">parallel</em>)</p>
+   <div class="k"><span>↓</span><span>S</span></div><p>Hold to write <em class="c1">1</em> (free layer <em class="c1">antiparallel</em>)</p>
+   <div class="k"><span>←</span><span>→</span></div><p>Hold to lower / raise the write current: keep it in the <em style="color:#8ff0a4">green</em> zone</p>
+   <div class="k"><span>P</span><span>Esc</span></div><p>Pause</p>
+  </div>
+  <p class="tag" style="margin:14px 0 0;font-size:14px">A short tutorial runs first (you can skip it). On a phone, use the buttons at the bottom of the screen.</p>
+ </div>
+</div>
+
+<div id="tut" hidden><div class="step" id="tutN"></div><p id="tutT"></p><div class="hint"><span id="tutH"></span><button id="skip">Skip tutorial</button></div></div>
+
+<div class="ov" id="pause" hidden>
+ <div class="card">
+  <h2>Paused</h2>
+  <div class="vol"><label for="vol2">Volume</label><input id="vol2" type="range" min="0" max="100" value="60"></div>
+  <div class="row"><button class="big" id="resume">RESUME</button></div>
+  <div class="row"><button class="ghost" id="home1">Home</button></div>
+ </div>
+</div>
+
+<div class="ov" id="end" hidden>
+ <div class="card">
+  <h2 id="endT">Level complete</h2>
+  <p class="tag" id="endS" style="margin-bottom:0"></p>
+  <div class="res">
+   <div><b id="rBits">0/0</b><small>bits correct</small></div>
+   <div><b id="rE">0</b><small>write energy (fJ)</small></div>
+   <div><b id="rT">–</b><small>mean switch time (ns)</small></div>
+  </div>
+  <button class="big" id="again">PLAY AGAIN</button>
+  <div class="row"><button class="ghost" id="home2">Home</button></div>
+  <details>
+   <summary>Physics and parameters</summary>
+   <div class="eqs" id="eqs"></div>
+   <table id="ptab"></table>
+  </details>
+ </div>
+</div>
+
+<div id="pad" hidden>
+ <button id="bMinus" aria-label="Lower current">− I</button>
+ <button id="bUp" class="w0" aria-label="Write 0">▲ 0</button>
+ <button id="bDn" class="w1" aria-label="Write 1">▼ 1</button>
+ <button id="bPlus" aria-label="Raise current">+ I</button>
+</div>
+
+<script>
+{
+/* ================= PHYSICS ================= */
+const qe=1.602176634e-19,hbar=1.054571817e-34,kB=1.380649e-23;
+const P={gamma:1.7609e11,alpha:0.02,BK:0.5,Delta:43,T:300,d:40e-9,TMR:1.24,RA:7e-12,Vb:1.4};
+P.eta=Math.sqrt(P.TMR/(2+P.TMR));                 // TMR=2η²/(1−η²)
+const Ic=4*qe/hbar*P.alpha/P.eta*P.Delta*kB*P.T;  // A, for the 40 nm cell
+const Area=Math.PI*(P.d/2)**2;
+const RP=P.RA/Area,RAP=RP*(1+P.TMR);
+const tau0=1/(P.gamma*P.BK);                      // s per reduced time unit
+const TS=1e-9;                                    // sim seconds per screen second
+const DT=0.05;                                    // reduced step (≈0.57 ps)
+const al=P.alpha,kk=1/(1+al*al);
+let GREEN=2.4;                                    // I/I_c that switches inside the write window (≥≈85 %); 2.8 in hard mode
+// per-cell scaling: area factor f; I_c ∝ Δ ∝ area, R ∝ 1/area
+const Rcell=(c,mz)=>1/(((1+mz)/2)/(RP/c.f)+((1-mz)/2)/(RAP/c.f));
+const Icell=c=>Ic*c.f, Ired=c=>P.Vb*c.f/RAP, Igreen=c=>GREEN*Ic*c.f;
+function gauss(){let u=0;while(!u)u=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*Math.random())}
+function deriv(m,h,s,o){const hx=h[0],hy=h[1],hz=m[2]+h[2];
+ const cx=m[1]*hz-m[2]*hy,cy=m[2]*hx-m[0]*hz,cz=m[0]*hy-m[1]*hx;
+ const dx=m[1]*cz-m[2]*cy,dy=m[2]*cx-m[0]*cz,dz=m[0]*cy-m[1]*cx;
+ const ex=m[2]*m[0],ey=m[2]*m[1],ez=-(m[0]*m[0]+m[1]*m[1]);
+ o[0]=-kk*(cx+al*dx+s*ex);o[1]=-kk*(cy+al*dy+s*ey);o[2]=-kk*(cz+al*dz+s*ez)}
+const d1=[0,0,0],d2=[0,0,0],mp=[0,0,0],th=[0,0,0];
+function stepLLG(m,i,h,Dl){const s=al*i,sg=Math.sqrt(al/(Dl*h));
+ th[0]=sg*gauss();th[1]=sg*gauss();th[2]=sg*gauss();
+ deriv(m,th,s,d1);for(let j=0;j<3;j++)mp[j]=m[j]+h*d1[j];
+ deriv(mp,th,s,d2);for(let j=0;j<3;j++)m[j]+=0.5*h*(d1[j]+d2[j]);
+ const n=Math.hypot(m[0],m[1],m[2]);m[0]/=n;m[1]/=n;m[2]/=n}
+function thermalM(sz,Dl){const s=Math.sqrt(1/(2*Dl));const m=[s*gauss(),s*gauss(),sz];const n=Math.hypot(...m);return m.map(x=>x/n)}
+
+/* ================= LEVEL ================= */
+let HARD=false,BPM=80,BEAT=60/BPM,SPACE=2*BEAT,WIN=1.5*BEAT,FIRST=8*BEAT;const READ_DELAY=0.22;
+// hard mode: faster beat (shorter write window) and a narrower green zone
+function applyMode(h){HARD=h;BPM=h?96:80;BEAT=60/BPM;SPACE=2*BEAT;WIN=1.5*BEAT;FIRST=8*BEAT;GREEN=h?2.8:2.4;SONG=h?SONG_HARD:SONG_CHILL}
+// token: type+bit : initial bit [:B big]; "|" adds a 2-beat gap; "_" adds time to change the current (2 beats normal, 1 beat hard)
+const LEVEL="w0:1 w1:0 w0:0 k:1 w1:0 w0:1 w1:0 k:0 | w1:0:B w0:1:B k:1:B w1:0:B w0:1:B w1:1:B | w0:1 k:0 w1:0 w0:1 w1:0 | w0:1:B _ w1:0 _ w1:0:B _ w0:1 _ k:1:B w0:1";
+const BIG=56e-9;
+function mkCell(tok,tk){const[t,s,z]=tok.split(":");const type=t[0],b=type==="k"?+s:+t[1],big=z==="B",f=big?(BIG/P.d)**2:1;
+ return{type,b,s0:+s,big,f,Dl:P.Delta*f,m:thermalM(+s?-1:1,P.Delta*f),tk,state:"wait",tsw:null,tOn:null,E:0,broken:false,tr:[],R:0}}
+function buildLevel(){const out=[];let tk=FIRST;for(const tok of LEVEL.split(" ")){if(tok==="|"){tk+=2*BEAT;continue}if(tok==="_"){tk+=(HARD?1:2)*BEAT;continue}out.push(mkCell(tok,tk));tk+=SPACE}return out}
+/* ================= AUDIO (original lo-fi loop, synthesised) ================= */
+let AC=null,master=null,verb=null,sfx=null,bus=null,vol=0.6,schedT=0,schedStep=0,schedId=0,crackle=null;
+const midi=n=>440*2**((n-69)/12);
+function initAudio(){if(AC)return;try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){AC=null;return}
+ master=AC.createGain();master.gain.value=vgain();const lp=AC.createBiquadFilter();lp.type="lowpass";lp.frequency.value=5200;master.connect(lp);lp.connect(AC.destination);
+ verb=AC.createConvolver();const L=AC.sampleRate*2.2,ir=AC.createBuffer(2,L,AC.sampleRate);for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<L;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/L,3)}verb.buffer=ir;
+ const vg=AC.createGain();vg.gain.value=.28;verb.connect(vg);vg.connect(master);
+ sfx=AC.createGain();sfx.gain.value=.9;sfx.connect(master)}
+const vgain=()=>Math.pow(vol,2)*0.9;
+function setVol(v){vol=v/100;for(const id of["vol","vol2"])document.getElementById(id).value=v;document.getElementById("volv").textContent=v;if(master)master.gain.setTargetAtTime(vgain(),AC.currentTime,.03);try{localStorage.setItem("bitdash-vol",v)}catch(e){}}
+function noiseBuf(sec){const b=AC.createBuffer(1,AC.sampleRate*sec,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;return b}
+let NB=null;
+function env(g,t,a,peak,dec){g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(0.0001,t+a+dec)}
+function keys(t,notes,v,dec){for(const n of notes){const o=AC.createOscillator(),o2=AC.createOscillator(),g=AC.createGain(),f=AC.createBiquadFilter();
+ o.type="sine";o2.type="triangle";o.frequency.value=midi(n);o2.frequency.value=midi(n)*2.001;const g2=AC.createGain();g2.gain.value=.18;
+ f.type="lowpass";f.frequency.value=1600;o.connect(g);o2.connect(g2);g2.connect(g);g.connect(f);f.connect(bus);f.connect(verb);
+ env(g,t,.02,v,dec);o.start(t);o2.start(t);o.stop(t+dec+.1);o2.stop(t+dec+.1)}}
+function bass(t,n,dur){const o=AC.createOscillator(),g=AC.createGain(),f=AC.createBiquadFilter();o.type="triangle";o.frequency.value=midi(n);f.type="lowpass";f.frequency.value=380;
+ o.connect(f);f.connect(g);g.connect(bus);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.42,t+.02);g.gain.setTargetAtTime(.0001,t+dur*.8,.08);o.start(t);o.stop(t+dur+.4)}
+function kick(t,v=.75){const o=AC.createOscillator(),g=AC.createGain();o.frequency.setValueAtTime(110,t);o.frequency.exponentialRampToValueAtTime(42,t+.14);o.connect(g);g.connect(bus);env(g,t,.004,v,.3);o.start(t);o.stop(t+.4)}
+function snare(t){const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=NB;f.type="bandpass";f.frequency.value=1800;f.Q.value=.8;s.connect(f);f.connect(g);g.connect(bus);g.connect(verb);env(g,t,.003,.22,.16);s.start(t);s.stop(t+.25)}
+function hat(t,v){const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=NB;f.type="highpass";f.frequency.value=7000;s.connect(f);f.connect(g);g.connect(bus);env(g,t,.002,v,.05);s.start(t,Math.random());s.stop(t+.08)}
+function lead(t,n,dur){const o=AC.createOscillator(),g=AC.createGain(),f=AC.createBiquadFilter();o.type="sine";o.frequency.value=midi(n);
+ const lfo=AC.createOscillator(),lg=AC.createGain();lfo.frequency.value=5;lg.gain.value=3;lfo.connect(lg);lg.connect(o.frequency);
+ f.type="lowpass";f.frequency.value=2400;o.connect(f);f.connect(g);g.connect(bus);g.connect(verb);env(g,t,.04,.13,dur);o.start(t);lfo.start(t);o.stop(t+dur+.2);lfo.stop(t+dur+.2)}
+// Two original songs (synthesised live, no samples): a chill one and a faster one for hard mode
+const SONG_CHILL={ch:[[50,53,57,60,64],[43,53,59,64,69],[48,52,55,59,62],[45,55,60,64,67]],bs:[38,43,36,33],
+ mel:[[[0,76],[3,74],[6,72],[10,74]],[[0,71],[4,74],[8,79],[12,76]],[[2,76],[6,79],[10,81],[14,79]],[[0,76],[4,72],[8,74],[12,72]]],
+ kick:[0,10],kick2:7,hat16:false,arp:false};
+const SONG_HARD={ch:[[57,60,64,67,71],[53,57,60,64,67],[50,53,57,60,64],[52,56,59,62,65]],bs:[45,41,38,40],
+ mel:[[[0,81],[6,79],[10,76],[14,79]],[[0,77],[4,76],[8,72],[12,76]],[[0,74],[6,72],[10,69],[14,72]],[[0,76],[4,80],[8,83],[12,80]]],
+ kick:[0,6,10],kick2:14,hat16:true,arp:true};
+let SONG=SONG_CHILL;
+function pluck(t,n){const o=AC.createOscillator(),g=AC.createGain(),f=AC.createBiquadFilter();o.type="triangle";o.frequency.value=midi(n);
+ f.type="lowpass";f.frequency.value=2600;o.connect(f);f.connect(g);g.connect(bus);g.connect(verb);env(g,t,.005,.07,.22);o.start(t);o.stop(t+.35)}
+function scheduleStep(n,t){const S=SONG,st=BEAT/4,bar=Math.floor(n/16)%4,s=n%16,ch=S.ch[bar];
+ if(s===0){keys(t,ch,S.arp?.045:.06,BEAT*3.6);bass(t,S.bs[bar],BEAT*1.5)}
+ if(s===10){keys(t,ch.slice(1),.035,BEAT*1.6);bass(t,S.bs[bar]+(S.arp?12:7),BEAT*1.2)}
+ if(S.kick.includes(s))kick(t);if(s===S.kick2&&bar%2)kick(t,.45);
+ if(s===4||s===12)snare(t);
+ if(S.hat16)hat(t,s%4===0?.08:s%2?.035:.055);else if(s%2===0)hat(t+(s%4===2?st*.18:0),s%4===0?.09:.05);
+ if(S.arp&&s%2===0)pluck(t,ch[(s/2)%ch.length]+12);
+ if(Math.floor(n/64)%2===1)for(const[ps,note]of S.mel[bar])if(ps===s)lead(t,note,BEAT*1.2)}
+function startMusic(t0){bus=AC.createGain();bus.gain.value=1;bus.connect(master);NB=NB||noiseBuf(1);
+ // vinyl crackle
+ const cb=AC.createBuffer(1,AC.sampleRate*3,AC.sampleRate),cd=cb.getChannelData(0);for(let i=0;i<cd.length;i++)cd[i]=Math.random()<.0009?(Math.random()*2-1):(Math.random()*2-1)*.012;
+ crackle=AC.createBufferSource();crackle.buffer=cb;crackle.loop=true;const cg=AC.createGain(),cf=AC.createBiquadFilter();cf.type="bandpass";cf.frequency.value=3000;cg.gain.value=.25;crackle.connect(cf);cf.connect(cg);cg.connect(bus);crackle.start(t0);
+ schedT=t0;schedStep=0;clearInterval(schedId);schedId=setInterval(pump,25);pump()}
+function pump(){if(!AC||AC.state!=="running")return;while(schedT<AC.currentTime+.15){scheduleStep(schedStep,schedT);schedT+=BEAT/4;schedStep++}}
+function stopMusic(){clearInterval(schedId);if(bus&&AC){const b=bus;b.gain.setTargetAtTime(.0001,AC.currentTime,.15);setTimeout(()=>b.disconnect(),900)}if(crackle){try{crackle.stop(AC.currentTime+.6)}catch(e){}crackle=null}bus=null}
+function blip(notes,type="sine",v=.18,dur=.18){if(!AC)return;const t=AC.currentTime;notes.forEach((n,j)=>{const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=midi(n);o.connect(g);g.connect(sfx);env(g,t+j*.07,.005,v,dur);o.start(t+j*.07);o.stop(t+j*.07+dur+.1)})}
+function crash(){if(!AC)return;const t=AC.currentTime,s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=NB||noiseBuf(1);f.type="lowpass";f.frequency.setValueAtTime(3000,t);f.frequency.exponentialRampToValueAtTime(120,t+.4);s.connect(f);f.connect(g);g.connect(sfx);env(g,t,.005,.5,.4);s.start(t);s.stop(t+.5);blip([55,49],"sawtooth",.08,.25)}
+
+/* ================= GAME STATE ================= */
+const cv=document.getElementById("cv"),cx=cv.getContext("2d");
+const $=id=>document.getElementById(id);
+let Wd=0,Ht=0,dpr=1,L={},RG={};
+let mode="home",prevMode="play",clock0=0,pausedAt=0,lastT=0,tT=0,lastReal=performance.now()/1000;
+const input={up:false,dn:false,l:false,r:false};
+let Iset=40e-6,lives=3,energy=0,toast=null,shake=0,particles=[],flash=0,cells=[];
+function now(){return AC&&AC.state!=="closed"?AC.currentTime:performance.now()/1000}
+const inTut=()=>mode==="tut"||(mode==="pause"&&prevMode==="tut");
+function gameT(){if(inTut())return tT;return(mode==="pause"?pausedAt:now())-clock0}
+function resize(){dpr=Math.min(devicePixelRatio||1,2);Wd=innerWidth;Ht=innerHeight;cv.width=Wd*dpr;cv.height=Ht*dpr;cx.setTransform(dpr,0,0,dpr,0,0);
+ const padH=$("pad").hidden?0:76;
+ L.hud=50;L.lt=L.hud+8;L.lh=Math.max(160,Math.min(Ht*0.4,290));L.lb=L.lt+L.lh;
+ L.pt=L.lb+10;L.ph=Math.max(130,Ht-L.pt-padH-8);
+ L.speed=Wd*0.17;L.headX=Wd*0.42;L.cw=Math.max(28,Math.min(Wd*0.045,50));
+ L.readX=L.headX-(WIN/2+READ_DELAY)*L.speed;L.narrow=Wd<760}
+addEventListener("resize",resize);
+const LEN=()=>cells[cells.length-1].tk+WIN/2+READ_DELAY+2*BEAT;
+
+/* ================= TUTORIAL ================= */
+const K=s=>`<span class="key">${s}</span>`;
+const TUT_CELLS=["w0:1","w1:0","k:0","w0:1:B"],TUT_T=[2.0,4.6,7.2,9.8];
+const STEPS=[
+ {k:"next",r:"cell",c:0,t:"This is one memory cell: a magnetic tunnel junction. Two magnets with 1 nm of insulating MgO between them."},
+ {k:"next",r:"cell",c:0,t:`The bottom magnet is fixed. The top one is free. Free layer <b class="c0">↑ blue = parallel = bit 0</b>, <b class="c1">↓ red = antiparallel = bit 1</b>.`},
+ {k:"next",r:"tag",c:0,t:"The tag above a cell shows the bit it must store. This cell is red (1) but must become 0."},
+ {k:"next",r:"dial",c:0,t:`This bar is your write current, and the white marker is where it is now. <b style="color:#9a92b8">Grey</b>: too weak, nothing flips. <b style="color:#e0b44a">Yellow</b>: flips, but too slowly. <b style="color:#5fd68a">Green</b>: flips in time. <b style="color:#ff6b70">Red</b>: too much voltage, the MgO breaks.`},
+ {k:"green",r:"dial",c:0,t:`Hold ${K("→")} to raise the current into the green zone (${K("←")} lowers it). On a phone: ${K("+ I")} and ${K("− I")}.`},
+ {k:"next",r:"zone",c:0,t:"Cells slide into the WRITE ZONE. Only the cell inside it gets your current."},
+ {k:"goto",c:0},
+ {k:"hold",r:"zone",c:0,key:1,t:`This cell must be 0. Hold ${K("↑")} and watch it flip.`},
+ {k:"next",r:"sphere",c:0,t:"The free layer doesn't flip at once: it spirals out and reverses in about 1 ns (1 s on screen). In the real level, start holding as soon as a cell enters the zone."},
+ {k:"read",c:0},
+ {k:"next",r:"read",c:0,t:"The READ line checks the bit from the resistance: low R = 0, high R = 1. A ✓ means it's right."},
+ {k:"goto",c:1},
+ {k:"hold",r:"zone",c:1,key:-1,t:`This one must be 1. Hold ${K("↓")}.`},
+ {k:"next",r:"volt",c:1,t:"State 1 has 2.2× the resistance of state 0, so the same current needs more voltage (V = I·R). That's why the red limit exists."},
+ {k:"goto",c:2},
+ {k:"keep",r:"zone",c:2,t:"KEEP cells already store data. Don't press anything: let it pass."},
+ {k:"next",r:"dial",c:3,t:"A BIG cell is coming: twice the area, so it needs twice the current, and it also survives twice the current. The green zone has moved."},
+ {k:"green",r:"dial",c:3,t:`Hold ${K("→")} to follow the green zone.`},
+ {k:"goto",c:3},
+ {k:"hold",r:"zone",c:3,key:1,t:`Write 0: hold ${K("↑")}.`},
+ {k:"read",c:3},
+ {k:"next",r:"junction",c:3,t:`This panel zooms into the cell being written. <b style="color:#ffc94d">Gold</b> arrows are spin-↑ electrons, <b style="color:#5be0e6">cyan</b> spin-↓. The fixed layer's ↑ spins are what push the free layer.`},
+ {k:"next",r:"hud",t:"Top bar: progress, energy used (lower is a better score) and 3 lives. A wrong bit or a broken barrier costs one life."},
+ {k:"next",r:null,t:"You're ready. The real level runs on the beat and never stops. Big cells come in groups, so watch the green zone."}
+];
+const TXT_STEPS=STEPS.filter(s=>s.t).length;
+let si=0,tutShown=-1;
+function startTutorial(){initAudio();if(AC&&AC.state==="suspended")AC.resume();applyMode(false);
+ cells=TUT_CELLS.map((tok,n)=>mkCell(tok,TUT_T[n]));tT=0;lastT=0;si=0;tutShown=-1;Iset=40e-6;energy=0;lives=3;toast=null;particles=[];
+ hideAll();$("pad").hidden=false;resize();mode="tut";
+ if(AC){stopMusic();startMusic(now()+.05)}}
+const TRAIL=1400; // points kept on the sphere path (≈1.6 ns of motion)
+const switched=(c,key)=>Math.sign(c.m[2])===key&&Math.abs(c.m[2])>.9;
+function inGreen(c){return Iset>=Igreen(c)&&Iset<Ired(c)}
+function tutTick(rdt){const s=STEPS[si];if(!s)return;let flow=false;const c=cells[s.c];
+ if(s.k==="next")flow=false;
+ else if(s.k==="green"){if(inGreen(c)&&!input.l&&!input.r)next()}
+ else if(s.k==="goto"){flow=true;if(tT>=c.tk-WIN/2+.12)return next()}
+ else if(s.k==="hold"){const d=dirNow();flow=d===s.key||(c.tOn!=null&&Math.sign(c.m[2])===s.key);
+  if(d===-s.key&&!toast)say(s.key>0?"That's ↓. This cell needs ↑ (0).":"That's ↑. This cell needs ↓ (1).","#ffc94d",1.4);
+  if((c.tOn!=null&&Math.sign(c.m[2])===s.key&&Math.abs(c.m[2])>.85)||c.state==="ok")return next()}
+ else if(s.k==="read"||s.k==="keep"){flow=true;if(c.state!=="wait")return next()}
+ if(flow)tT+=rdt}
+function next(){si++;if(si>=STEPS.length)startLevel()}
+function tutRetry(c,msg){const ci=cells.indexOf(c),delta=tT+2.0-c.tk;
+ for(let j=ci;j<cells.length;j++){const o=cells[j];o.tk+=delta;if(j===ci){o.m=thermalM(o.s0?-1:1,o.Dl);o.state="wait";o.tsw=o.tOn=null;o.tr=[];o.broken=false;o.R=0}}
+ si=STEPS.findIndex(s=>s.k==="goto"&&s.c===ci);say(msg+" Let's try that cell again.","#ffc94d",2.6)}
+function showTut(){const s=STEPS[si],box=$("tut");
+ if(mode!=="tut"||!s||!s.t){box.hidden=true;return}
+ if(tutShown!==si){tutShown=si;$("tutT").innerHTML=s.t;$("tutN").textContent="Tutorial "+(STEPS.slice(0,si+1).filter(x=>x.t).length)+" / "+TXT_STEPS;
+  $("tutH").textContent=s.k==="next"?(si===STEPS.length-1?"Space / tap to start the level":"Space / tap to continue"):s.k==="green"?"Hold → until the marker is in green":s.k==="hold"?"Hold "+(s.key>0?"↑":"↓"):"Hands off";
+  box.hidden=false}
+ const r=s.r&&RG[s.r]?RG[s.r]:null,bw=box.offsetWidth,bh=box.offsetHeight;let x,y;
+ if(!r){x=(Wd-bw)/2;y=(Ht-bh)/2}
+ else{x=Math.max(12,Math.min(Wd-bw-12,r[0]+r[2]/2-bw/2));
+  const below=r[1]+r[3]+12,above=r[1]-bh-12;y=(r[1]+r[3]/2<Ht*.5&&below+bh<Ht-8)?below:(above>8?above:Math.max(8,Ht-bh-90));
+  if((s.r==="dial"||s.r==="volt")&&r[0]-bw-16>=12){x=r[0]-bw-16;y=Math.max(L.pt,Math.min(Ht-bh-90,r[1]-10))}}
+ box.style.left=x+"px";box.style.top=y+"px"}
+function drawSpot(){const s=STEPS[si];if(mode!=="tut"||!s||!s.t)return;const r=s.r&&RG[s.r];
+ cx.save();cx.fillStyle="rgb(12 9 24/.62)";cx.beginPath();cx.rect(0,0,Wd,Ht);
+ if(r){const p=6;cx.roundRect?cx.roundRect(r[0]-p,r[1]-p,r[2]+2*p,r[3]+2*p,10):cx.rect(r[0]-p,r[1]-p,r[2]+2*p,r[3]+2*p)}
+ cx.fill("evenodd");if(r){cx.strokeStyle="#ffc94d";cx.lineWidth=2;cx.stroke()}cx.restore()}
+
+/* ================= LEVEL FLOW ================= */
+function hideAll(){["home","end","pause"].forEach(i=>$(i).hidden=true);$("tut").hidden=true}
+function startLevel(){initAudio();if(AC&&AC.state==="suspended")AC.resume();applyMode($("hard").checked);
+ cells=buildLevel();cells.forEach((c,n)=>c.warn=n>0?cells[n-1].big!==c.big:c.big);
+ lives=3;energy=0;toast=null;particles=[];Iset=Ic*(GREEN+0.3);
+ hideAll();$("pad").hidden=false;resize();
+ clock0=now()+0.1;mode="play";if(AC){stopMusic();startMusic(clock0)}lastT=gameT()}
+function pause(){if(mode!=="play"&&mode!=="tut")return;prevMode=mode;pausedAt=now();mode="pause";$("tut").hidden=true;if(AC&&prevMode==="play")AC.suspend();$("pause").hidden=false}
+function resume(){if(mode!=="pause")return;$("pause").hidden=true;
+ if(prevMode==="tut"){mode="tut";tutShown=-1;return}
+ if(AC){AC.resume().then(()=>{mode="play"})}else{clock0+=now()-pausedAt;mode="play"}}
+function goHome(){stopMusic();if(AC&&AC.state==="suspended")AC.resume();mode="home";hideAll();$("pad").hidden=true;$("home").hidden=false;resize()}
+function finish(win){mode="end";stopMusic();
+ const ok=cells.filter(c=>c.state==="ok").length,ts=cells.filter(c=>c.tsw).map(c=>c.tsw);
+ $("endT").textContent=(win?"Level complete":"Memory failed")+(HARD?" · hard":"");
+ $("endS").textContent=win?(lives===3?"Flawless: every bit written and kept.":"The array works, with "+lives+" of 3 lives left."):"Three bad bits: the chip is rejected. Watch the direction, the green zone and the 1.4 V limit.";
+ $("rBits").textContent=ok+"/"+cells.length;$("rE").textContent=(energy*1e15).toFixed(0);
+ $("rT").textContent=ts.length?(ts.reduce((a,b)=>a+b)/ts.length*1e9).toFixed(2):"–";
+ let best=null;try{best=JSON.parse(localStorage.getItem(HARD?"bitdash-best-hard":"bitdash-best2")||"null")}catch(e){}
+ if(win&&(!best||ok>best.ok||(ok===best.ok&&energy<best.E))){best={ok,E:energy};try{localStorage.setItem(HARD?"bitdash-best-hard":"bitdash-best2",JSON.stringify(best))}catch(e){}}
+ if(best)$("endS").textContent+=" Best: "+best.ok+" bits, "+(best.E*1e15).toFixed(0)+" fJ.";
+ try{if(window.parent!==window)window.parent.postMessage({source:"bit-dash",type:"complete",win,bits:ok,total:cells.length,energy_fJ:Math.round(energy*1e15)},"*")}catch(e){}
+ $("pad").hidden=true;$("end").hidden=false;blip(win?[72,76,79,84]:[60,56,53],"triangle",.15,.3)}
+function say(text,col="#f3efe6",dur=1.6){toast={text,col,t:performance.now()/1000,dur}}
+function badBit(c,why){if(mode==="tut"){tutRetry(c,why);return}
+ lives--;shake=.35;flash=.25;crash();say(why,"#ff5a5f",2);if(lives<=0)setTimeout(()=>{if(mode==="play")finish(false)},700)}
+
+/* ================= UPDATE ================= */
+function activeCell(t){for(const c of cells)if(!c.broken&&t>=c.tk-WIN/2&&t<c.tk+WIN/2)return c;return null}
+function focusCell(t){if(mode==="tut"){const s=STEPS[si];if(s&&s.c!=null)return cells[s.c]}
+ return activeCell(t)||cells.find(c=>c.state==="wait"&&c.tk-WIN/2>=t)||cells[cells.length-1]}
+function dirNow(){return(input.up?1:0)-(input.dn?1:0)}
+function update(){const t=gameT();let dtS=t-lastT;lastT=t;if(dtS<0)dtS=0;if(dtS>.25)dtS=.25;
+ const act=activeCell(t),dir=dirNow();
+ for(const c of cells){
+  if(c.state!=="wait"||t<c.tk-WIN/2-.05||dtS===0)continue;
+  const inWin=t>=c.tk-WIN/2&&t<c.tk+WIN/2,on=inWin&&c===act&&!c.broken&&dir!==0,i=on?dir*Iset/Icell(c):0;
+  let red=dtS*TS/tau0;const sign0=Math.sign(c.m[2]);
+  while(red>1e-9){const h=Math.min(DT,red);stepLLG(c.m,i,h,c.Dl);red-=h;if((c.tc=(c.tc|0)+1)%2===0){c.tr.push(c.m[0],c.m[1],c.m[2]);if(c.tr.length>3*TRAIL+600)c.tr.splice(0,c.tr.length-3*TRAIL)}}
+  if(on){const R=Rcell(c,c.m[2]),V=Iset*R,dE=Iset*Iset*R*dtS*TS;c.E+=dE;energy+=dE;c.V=V;
+   if(c.tOn==null)c.tOn=t;
+   if(c.tsw===null&&Math.sign(c.m[2])!==sign0&&Math.sign(c.m[2])===dir)c.tsw=(t-c.tOn)*TS;
+   if(V>P.Vb){c.broken=true;c.state="bad";badBit(c,"Barrier breakdown: "+V.toFixed(2)+" V > 1.4 V. Lower the current (←).");if(mode==="tut")return}
+   spawn(dir,Iset/Icell(c))}
+  if(c.state==="wait"&&t>=c.tk+WIN/2+READ_DELAY){const bit=c.m[2]>0?0:1;c.R=Rcell(c,c.m[2]);
+   if(bit===c.b){c.state="ok";if(c.type==="w"&&c.s0!==c.b)blip([79,84],"sine",.12,.16);else blip([84],"sine",.07,.1)}
+   else{c.state="bad";const w=c.type==="k"?"KEEP cell overwritten: let KEEP cells pass.":(c.tOn==null?"Not written: hold the key while the cell is in the write zone.":(Math.abs(c.m[2])<.6||Math.sign(c.m[2])!==(c.b?-1:1)&&Iset<Igreen(c)?"Too slow: raise the current into the green zone (→).":"Wrong direction: "+c.b+" needs "+(c.b?"↓":"↑")+"."));
+    badBit(c,w);if(mode==="tut")return}}
+  if(mode==="play"&&c.warn&&!c.warned&&t>c.tk-WIN/2-2.4){c.warned=true;const n=cells.indexOf(c),nx=cells[n+1];
+   if(nx&&nx.big!==c.big){for(let j=n+1;j<cells.length&&cells[j].big!==cells[j-1].big;j++)cells[j].warned=true;say("Mixed sizes ahead: follow the green zone for every cell (← →)","#ffc94d",2.6)}
+   else say(c.big?"BIG cells ahead: raise the current (→) into the new green zone":"Normal cells again: lower the current (←)","#ffc94d",2.4)}
+ }
+ if(mode==="play"&&t>LEN())finish(true);
+ for(const p of particles){p.y+=p.vy*dtS;p.life-=dtS;if(p.bounce&&p.vy>0&&p.y>p.by){p.vy=-p.vy;p.bounce=false}}
+ particles=particles.filter(p=>p.life>0)}
+let spawnAcc=0;
+function spawn(dir,i){spawnAcc+=i*0.5;while(spawnAcc>1){spawnAcc--;const up=Math.random()<(1+P.eta)/2;
+ const p={x:.04+.92*Math.random(),y:dir>0?.98:.02,vy:dir>0?-1.6:1.6,spin:dir>0?(up?1:-1):(Math.random()<.5?1:-1),life:.9,bounce:false,by:0};
+ if(dir<0&&p.spin<0&&Math.random()<P.eta){p.bounce=true;p.by=.52}particles.push(p)}}
+
+/* ================= DRAW ================= */
+const col=b=>b?"#ff5a5f":"#4d7cff";
+function rr(x,y,w,h,r){cx.beginPath();cx.roundRect?cx.roundRect(x,y,w,h,r):cx.rect(x,y,w,h)}
+function arrow(x,y,len,ang,c,w=3){const ex=x+Math.sin(ang)*len,ey=y-Math.cos(ang)*len;cx.strokeStyle=c;cx.fillStyle=c;cx.lineWidth=w;cx.lineCap="round";
+ cx.beginPath();cx.moveTo(x,y);cx.lineTo(ex,ey);cx.stroke();
+ const a=Math.atan2(ey-y,ex-x),hs=Math.max(5,w*2.4);cx.beginPath();cx.moveTo(ex+Math.cos(a)*hs*.6,ey+Math.sin(a)*hs*.6);cx.lineTo(ex-Math.cos(a-0.5)*hs,ey-Math.sin(a-0.5)*hs);cx.lineTo(ex-Math.cos(a+0.5)*hs,ey-Math.sin(a+0.5)*hs);cx.closePath();cx.fill()}
+const mAngle=m=>Math.atan2(m[0],m[2]);
+function mColor(mz){const f=(1-mz)/2;const a=[77,124,255],b=[255,90,95];return`rgb(${a.map((v,j)=>Math.round(v+(b[j]-v)*f)).join(",")})`}
+function txt(s,x,y,size,c="#f3efe6",al="left",font="Inter",wt=600){cx.font=`${wt} ${size}px ${font},sans-serif`;cx.fillStyle=c;cx.textAlign=al;cx.fillText(s,x,y)}
+
+function drawPillar(c,x,yb,cw0){const cw=cw0,w=cw0*(c.big?1.4:1);
+ const h1=cw*.42,hm=cw*.13,h2=cw*.42,cap=cw*.16;let y=yb;
+ cx.fillStyle="#4a4166";rr(x-w/2-4,y,w+8,cap*.8,3);cx.fill();
+ y-=h1;cx.fillStyle="#2c3f86";rr(x-w/2,y,w,h1,4);cx.fill();arrow(x,y+h1*.85,h1*.7,0,"#9db4ff",Math.max(2,cw*.06));
+ y-=hm;cx.fillStyle="#c9c3da";cx.fillRect(x-w/2,y,w,hm);
+ y-=h2;const mz=c.m[2];cx.fillStyle=c.broken?"#3a3040":(mz>0?"#2c3f86":"#7d2b39");rr(x-w/2,y,w,h2,4);cx.fill();
+ if(!c.broken)arrow(x,y+h2/2+Math.cos(mAngle(c.m))*h2*.35,h2*.72,mAngle(c.m),mz>0?"#b8c9ff":"#ffb3b5",Math.max(2,cw*.06));
+ else{cx.strokeStyle="#ffc94d";cx.lineWidth=2;cx.beginPath();cx.moveTo(x-w/3,y);cx.lineTo(x,y+h2+hm);cx.lineTo(x+w/4,y+h2*.4);cx.stroke()}
+ y-=cap;cx.fillStyle="#b48a3c";rr(x-w/2-2,y,w+4,cap,3);cx.fill();
+ return[x-w/2-4,y,w+8,yb+cap*.8-y]}
+function drawTag(c,x,y,cw){const w=cw*1.2,h=cw*.74,keep=c.type==="k";
+ cx.fillStyle=keep?"#3a3358":col(c.b);rr(x-w/2,y-h,w,h,8);cx.fill();
+ if(keep){txt("KEEP",x,y-h*.48,Math.max(10,cw*.25),"#f3efe6","center","Chakra Petch",700);txt(c.b?"AP · 1":"P · 0",x,y-h*.14,Math.max(9,cw*.2),c.b?"#ffb3b5":"#b8c9ff","center","Chakra Petch",700)}
+ else txt(String(c.b),x,y-h*.2,cw*.6,"#fff","center","Chakra Petch",700);
+ if(c.big&&c.state==="wait")txt("BIG",x,y-h-5,11,"#ffc94d","center","Chakra Petch",700);
+ if(c.state==="ok")txt("✓",x,y-h-6,cw*.5,"#8ff0a4","center","Chakra Petch",700);
+ if(c.state==="bad")txt("✗",x,y-h-6,cw*.5,"#ff5a5f","center","Chakra Petch",700);
+ return[x-w/2,y-h,w,h]}
+
+function drawLane(t,fc){const{lt,lb,lh,headX,speed,cw,readX}=L;
+ cx.fillStyle="#211b38";cx.fillRect(0,lt,Wd,lh);
+ cx.strokeStyle="rgb(255 255 255/.04)";cx.lineWidth=1;const off=(t%BEAT)*speed;for(let x=headX-off-BEAT*speed*8;x<Wd;x+=BEAT*speed){cx.beginPath();cx.moveTo(x,lt);cx.lineTo(x,lb);cx.stroke()}
+ const yb=lb-28;cx.fillStyle="#3a3358";cx.fillRect(0,yb+cw*.13,Wd,4);
+ const act=activeCell(t),dir=dirNow(),zw=WIN*speed;
+ cx.fillStyle=dir&&act?(dir>0?"rgb(77 124 255/.20)":"rgb(255 90 95/.20)"):"rgb(255 201 77/.08)";cx.fillRect(headX-zw/2,lt,zw,lh);
+ cx.strokeStyle="rgb(255 201 77/.55)";cx.setLineDash([6,6]);cx.strokeRect(headX-zw/2+.5,lt+.5,zw-1,lh-1);cx.setLineDash([]);
+ txt(L.narrow?"WRITE":"WRITE ZONE",headX,lt+16,12,"#ffc94d","center","Chakra Petch",700);
+ RG.zone=[headX-zw/2,lt,zw,lh];
+ cx.strokeStyle="#8ff0a4";cx.lineWidth=2;cx.beginPath();cx.moveTo(readX,lt+22);cx.lineTo(readX,lb);cx.stroke();
+ txt("READ",readX-6,lt+16,12,"#8ff0a4","right","Chakra Petch",700);
+ RG.read=[readX-70,lt,90,lh];
+ for(const c of cells){const x=headX+(c.tk-t)*speed;if(x<-cw*2||x>Wd+cw*2)continue;
+  const pr=drawPillar(c,x,yb,cw),tg=drawTag(c,x,pr[1]-8,cw);
+  if(c===fc){RG.cell=pr;RG.tag=tg}
+  if(c.state!=="wait"&&c.R&&x>readX-cw*3&&x<readX+cw)txt((c.R/1e3).toFixed(1)+" kΩ",x,lb-6,11,"#a9a2c0","center")}
+ if(act&&dir){const x=headX+(act.tk-t)*speed;cx.strokeStyle=dir>0?"#9db4ff":"#ffb3b5";cx.lineWidth=2;cx.setLineDash([3,5]);cx.lineDashOffset=-t*60*dir;cx.beginPath();cx.moveTo(x,lt+24);cx.lineTo(x,yb-cw*1.4);cx.stroke();cx.setLineDash([])}}
+
+function drawHUD(t){cx.fillStyle="#17132a";cx.fillRect(0,0,Wd,L.hud);RG.hud=[0,0,Wd,L.hud];
+ const ttl=mode==="tut"||inTut()?"Tutorial":HARD?"Bit Dash · HARD":"Bit Dash";txt(ttl,14,32,22,HARD&&!inTut()?"#ff6b70":"#f3efe6","left","Chakra Petch",700);
+ const px=Math.ceil(cx.measureText(ttl).width)+30,pw=Math.max(60,Wd-px-(L.narrow?150:330)),pr=mode==="tut"?si/STEPS.length:Math.max(0,Math.min(1,t/LEN()));
+ cx.fillStyle="#2f2850";rr(px,20,pw,10,5);cx.fill();cx.fillStyle="#ffc94d";rr(px,20,pw*pr,10,5);cx.fill();
+ let x=Wd-14;for(let i=2;i>=0;i--){const on=i<lives;cx.fillStyle=on?"#ff5a5f":"#3a3358";rr(x-16,14,16,22,4);cx.fill();cx.fillStyle=on?"#4d7cff":"#3a3358";cx.fillRect(x-16,24,16,12);x-=24}
+ if(!L.narrow){txt((energy*1e15).toFixed(0)+" fJ",x-12,31,15,"#a9a2c0","right");
+  txt(cells.filter(c=>c.state==="ok").length+" bits",x-96,31,15,"#a9a2c0","right")}}
+
+function drawPanel(t,fc){const{pt,ph}=L,pad=10;
+ const nb=L.narrow?2:3,gap=10,bw=(Wd-pad*2-gap*(nb-1))/nb,boxes=[];
+ for(let i=0;i<nb;i++)boxes.push([pad+i*(bw+gap),pt,bw,ph]);
+ for(const b of boxes){cx.fillStyle="#211b38";rr(b[0],b[1],b[2],b[3],12);cx.fill()}
+ RG.junction=boxes[0];drawJunction(boxes[0],fc,nb===2);
+ if(nb===3){RG.sphere=boxes[1];drawSphere(boxes[1],fc)}else RG.sphere=boxes[0];
+ RG.gauges=boxes[nb-1];drawGauges(boxes[nb-1],fc,t)}
+
+function drawJunction([x,y,w,h],c,mini){txt("Cell in the write zone",x+12,y+20,13,"#a9a2c0");
+ const lx=x+w*(mini?.06:.1),lw=w*(mini?.4:.5),top=y+32,hh=h-58;if(hh<60)return;
+ if(mini)drawSphere([x+w*.46,y+14,w*.54,h-40],c,true);
+ const fz=top+hh*.1,fh=hh*.32,mg=fz+fh,mh=hh*.1,rz=mg+mh,rh=hh*.32;
+ cx.fillStyle="#b48a3c";cx.fillRect(lx,top,lw,hh*.1);
+ cx.fillStyle=c.m[2]>0?"#2c3f86":"#7d2b39";cx.fillRect(lx,fz,lw,fh);
+ cx.fillStyle="#c9c3da";cx.fillRect(lx,mg,lw,mh);
+ cx.fillStyle="#2c3f86";cx.fillRect(lx,rz,lw,rh);
+ cx.fillStyle="#4a4166";cx.fillRect(lx,rz+rh,lw,hh*.16);
+ arrow(lx+lw/2,fz+fh/2+Math.cos(mAngle(c.m))*fh*.38,fh*.76,mAngle(c.m),c.m[2]>0?"#b8c9ff":"#ffb3b5",4);
+ arrow(lx+lw/2,rz+rh*.88,rh*.76,0,"#9db4ff",4);
+ const lab=Math.max(10,Math.min(13,w*.035)),tx=lx+lw+8;
+ if(w>260&&!mini){txt("free layer",tx,fz+fh/2+4,lab,"#ddd6ef");txt("MgO ≈1 nm",tx,mg+mh/2+4,lab,"#ddd6ef");txt("fixed layer",tx,rz+rh/2+4,lab,"#ddd6ef")}
+ cx.save();cx.beginPath();cx.rect(lx,top,lw,hh);cx.clip();
+ for(const p of particles){cx.globalAlpha=Math.min(1,p.life*2);arrow(lx+p.x*lw,top+p.y*hh+5,10,p.spin>0?0:Math.PI,p.spin>0?"#ffc94d":"#5be0e6",2)}
+ cx.restore();cx.globalAlpha=1;
+ const dir=dirNow(),act=activeCell(gameT());txt(!act||!dir?"no current":dir>0?"e⁻ up from the fixed layer: spin ↑ torque":"e⁻ down: spin ↓ reflected back",x+12,y+h-10,lab,!act||!dir?"#a9a2c0":dir>0?"#9db4ff":"#ffb3b5")}
+
+function drawSphere([x,y,w,h],c,mini){if(!mini)txt("Free-layer magnetisation",x+12,y+20,13,"#a9a2c0");
+ const r=Math.min(w*(mini?.4:.36),(h-50)*.45),ox=x+w/2,oy=y+28+(h-40)/2;if(r<14)return;
+ const tilt=.35,ct=Math.cos(tilt),st=Math.sin(tilt),pr=m=>[ox+r*m[0],oy-r*(m[2]*ct+m[1]*st)],back=m=>m[1]*ct-m[2]*st>0;
+ cx.strokeStyle="#3d3560";cx.lineWidth=1.5;cx.beginPath();cx.arc(ox,oy,r,0,7);cx.stroke();
+ cx.beginPath();cx.ellipse(ox,oy,r,r*Math.sin(tilt),0,0,7);cx.stroke();
+ txt(mini?"0":"0 (parallel)",ox,oy-r-6,11,"#9db4ff","center");txt(mini?"1":"1 (antiparallel)",ox,oy+r+14,11,"#ffb3b5","center");
+ const tr=c.tr,n=tr.length/3,s0=Math.max(0,n-TRAIL);
+ if(n>1){cx.lineCap="round";for(let i=s0+1;i<n;i++){const q=[tr[3*i],tr[3*i+1],tr[3*i+2]],a=pr([tr[3*i-3],tr[3*i-2],tr[3*i-1]]),b=pr(q),bk=back(q);
+  cx.strokeStyle=mColor(q[2]);cx.lineWidth=bk?1.2:2;cx.globalAlpha=(.15+.85*(i-s0)/(n-s0))*(bk?.45:1);cx.beginPath();cx.moveTo(a[0],a[1]);cx.lineTo(b[0],b[1]);cx.stroke()}cx.globalAlpha=1}
+ const p=pr(c.m),bk=back(c.m);cx.globalAlpha=bk?.5:1;cx.strokeStyle="#f3efe6";cx.lineWidth=bk?1.5:2.5;cx.beginPath();cx.moveTo(ox,oy);cx.lineTo(p[0],p[1]);cx.stroke();
+ cx.fillStyle=mColor(c.m[2]);cx.beginPath();cx.arc(p[0],p[1],bk?4.5:6,0,7);cx.fill();if(bk){cx.strokeStyle="#f3efe6";cx.lineWidth=1.5;cx.stroke()}cx.globalAlpha=1;
+ if(!mini)txt("m_z = "+c.m[2].toFixed(2),x+12,y+h-10,12,"#ddd6ef")}
+
+function drawGauges([x,y,w,h],c,t){txt("Write current · "+(c.big?"BIG Ø56 nm cell":"Ø40 nm cell"),x+12,y+20,13,c.big?"#ffc94d":"#a9a2c0");
+ const dir=dirNow(),act=activeCell(t),I=act&&dir?Iset:0,R=Rcell(c,c.m[2]),V=I*R;
+ const gx=x+14,gw=w-28,bh=18,Imax=300e-6;let gy=y+34;
+ const ic=Icell(c),ig=Igreen(c),ir=Ired(c);
+ const zone=Iset<ic?0:Iset<ig?1:Iset<ir?2:3,zc=["#9a92b8","#e0b44a","#5fd68a","#ff6b70"],zn=["too weak","too slow","good","breaks"];
+ txt("I = "+(Iset*1e6).toFixed(0)+" µA = "+(Iset/ic).toFixed(1)+" I_c  · "+zn[zone],gx,gy+12,14,zc[zone]);gy+=22;
+ const seg=[[0,ic,"#4a4370"],[ic,ig,"#8a6d2a"],[ig,ir,"#2f8f55"],[ir,Imax,"#8f3238"]];
+ for(const[a,b,cl]of seg){const x0=gx+gw*a/Imax,x1=gx+gw*Math.min(b,Imax)/Imax;cx.fillStyle=cl;rr(x0+1,gy,Math.max(0,x1-x0-2),bh,4);cx.fill()}
+ if(gw>220)seg.forEach(([a,b],j)=>{const xm=gx+gw*(a+Math.min(b,Imax))/2/Imax;if(gw*(Math.min(b,Imax)-a)/Imax>40)txt(zn[j],xm,gy+bh+13,10,zc[j],"center")});
+ const mx=gx+gw*Math.min(Iset,Imax)/Imax;cx.fillStyle=dir&&act?(dir>0?"#9db4ff":"#ffb3b5"):"#fff";cx.fillRect(mx-2,gy-5,4,bh+10);
+ cx.beginPath();cx.moveTo(mx-7,gy-11);cx.lineTo(mx+7,gy-11);cx.lineTo(mx,gy-3);cx.closePath();cx.fill();
+ RG.dial=[gx-4,gy-16,gw+8,bh+34];gy+=bh+34;
+ txt("V = I·R = "+V.toFixed(2)+" V",gx,gy,13,V>P.Vb*.85?"#ff6b70":"#f3efe6");gy+=8;const Vmax=1.8;
+ cx.fillStyle="#2f2850";rr(gx,gy,gw,14,6);cx.fill();cx.fillStyle=V>P.Vb*.85?"#ff6b70":"#8ff0a4";rr(gx,gy,gw*Math.min(1,V/Vmax),14,6);cx.fill();
+ const vx=gx+gw*P.Vb/Vmax;cx.fillStyle="#ff6b70";cx.fillRect(vx-1,gy-3,2,20);txt("1.4 V",vx,gy+28,10,"#ff6b70","center");
+ RG.volt=[gx-4,gy-18,gw+8,50];gy+=44;
+ if(gy<y+h-6)txt("R = "+(R/1e3).toFixed(1)+" kΩ  ("+(c.m[2]>0?"state 0":"state 1")+")",gx,gy,13,"#ddd6ef")}
+
+function drawToast(){if(!toast)return;const age=performance.now()/1000-toast.t;if(age>toast.dur){toast=null;return}
+ const a=Math.min(1,(toast.dur-age)*3,age*8);cx.globalAlpha=a;cx.font="600 15px Inter,sans-serif";
+ const maxw=Math.min(Wd-40,620),words=toast.text.split(" ");let lines=[""];for(const wd of words){const tst=(lines[lines.length-1]+" "+wd).trim();if(cx.measureText(tst).width>maxw-28)lines.push(wd);else lines[lines.length-1]=tst}
+ const bh=lines.length*20+16,by=L.lt+28;cx.fillStyle="rgb(23 19 42/.94)";rr(Wd/2-maxw/2,by,maxw,bh,10);cx.fill();cx.strokeStyle=toast.col;cx.lineWidth=1.5;cx.stroke();
+ lines.forEach((ln,i)=>txt(ln,Wd/2,by+22+i*20,15,toast.col,"center"));cx.globalAlpha=1}
+function drawCountdown(t){if(mode!=="play"||t<FIRST-BEAT*4||t>FIRST-BEAT*.5)return;const n=Math.ceil((FIRST-BEAT-t)/BEAT);if(n<1||n>4)return;txt(n>3?"Ready":String(n),Wd/2,L.lt+L.lh*.55,48,"#ffc94d","center","Chakra Petch",700)}
+function idleScene(time){cx.fillStyle="#1d1830";cx.fillRect(0,0,Wd,Ht);
+ const n=Math.ceil(Wd/90)+2;for(let i=0;i<n;i++){const x=((i*90-time*40)%(n*90)+n*90)%(n*90)-45;cx.globalAlpha=.35;drawPillar({m:[0,0,(i*7%3)?1:-1],broken:false,big:false},x,Ht*.78,44);cx.globalAlpha=1}}
+
+function frame(){const rn=performance.now()/1000,rdt=Math.min(.1,rn-lastReal);lastReal=rn;
+ if(mode==="home"){idleScene(rn)}
+ else{
+  if(mode==="tut"||mode==="play"){if(input.r)Iset=Math.min(300e-6,Iset*Math.exp(1.1*rdt));if(input.l)Iset=Math.max(10e-6,Iset*Math.exp(-1.1*rdt))}
+  if(mode==="tut")tutTick(rdt);
+  if(mode==="tut"||mode==="play")update();
+  if(shake>0)shake-=rdt;if(flash>0)flash-=rdt;
+  const t=gameT(),fc=focusCell(t);RG={};
+  cx.save();if(shake>0)cx.translate((Math.random()-.5)*12*shake/.35,(Math.random()-.5)*8*shake/.35);
+  cx.fillStyle="#1d1830";cx.fillRect(-20,-20,Wd+40,Ht+40);
+  drawLane(t,fc);drawPanel(t,fc);drawHUD(t);drawCountdown(t);
+  if(flash>0){cx.fillStyle=`rgb(255 90 95/${flash*.8})`;cx.fillRect(0,0,Wd,Ht)}
+  cx.restore();drawSpot();drawToast();showTut()}
+ requestAnimationFrame(frame)}
+
+/* ================= INPUT ================= */
+const KEYS={ArrowUp:"up",w:"up",W:"up",ArrowDown:"dn",s:"dn",S:"dn",ArrowLeft:"l",a:"l",A:"l",ArrowRight:"r",d:"r",D:"r"};
+function tutNext(){const s=STEPS[si];if(mode==="tut"&&s&&s.k==="next")next()}
+addEventListener("keydown",e=>{const k=e.key;
+ if(mode==="home"&&(k==="Enter"||k===" ")){e.preventDefault();startTutorial();return}
+ if(k==="p"||k==="P"||k==="Escape"){e.preventDefault();(mode==="play"||mode==="tut")?pause():mode==="pause"&&resume();return}
+ if(k===" "||k==="Enter"){e.preventDefault();if(!e.repeat)tutNext();return}
+ if(KEYS[k]&&(mode==="play"||mode==="tut")){input[KEYS[k]]=true;e.preventDefault()}});
+addEventListener("keyup",e=>{if(KEYS[e.key])input[KEYS[e.key]]=false});
+addEventListener("blur",()=>{for(const k in input)input[k]=false;if(mode==="play")pause()});
+cv.addEventListener("pointerdown",()=>tutNext());
+$("tut").addEventListener("pointerdown",e=>{if(e.target.id!=="skip")tutNext()});
+$("skip").addEventListener("click",e=>{e.stopPropagation();startLevel()});
+function hold(id,key){const b=$(id);
+ b.addEventListener("pointerdown",e=>{e.preventDefault();b.setPointerCapture(e.pointerId);input[key]=true;b.classList.add("on")});
+ for(const ev of["pointerup","pointercancel","lostpointercapture"])b.addEventListener(ev,()=>{input[key]=false;b.classList.remove("on")})}
+hold("bUp","up");hold("bDn","dn");hold("bMinus","l");hold("bPlus","r");
+$("start").addEventListener("click",startTutorial);
+$("resume").addEventListener("click",resume);
+$("again").addEventListener("click",startLevel);
+$("home1").addEventListener("click",goHome);$("home2").addEventListener("click",goHome);
+for(const id of["vol","vol2"])$(id).addEventListener("input",e=>setVol(+e.target.value));
+try{const v=localStorage.getItem("bitdash-vol");if(v!==null)setVol(+v)}catch(e){}
+try{$("hard").checked=localStorage.getItem("bitdash-hard")==="1"}catch(e){}
+$("hard").addEventListener("change",e=>{try{localStorage.setItem("bitdash-hard",e.target.checked?"1":"0")}catch(_){}});
+
+/* ================= PHYSICS CARD ================= */
+const f2=(BIG/P.d)**2,uA=x=>(x*1e6).toFixed(0)+" µA";
+const T=String.raw;
+const EQS=[
+ ["Free-layer dynamics: LLG with spin-transfer torque",T`\begin{aligned}\frac{d\mathbf{m}}{dt}=&-\gamma\,\mathbf{m}\times\mathbf{B}_\mathrm{eff}+\alpha\,\mathbf{m}\times\frac{d\mathbf{m}}{dt}\\&-\gamma\,a_J\,\mathbf{m}\times(\mathbf{m}\times\mathbf{p})\end{aligned}`,
+  "m: free-layer direction · p: fixed-layer direction (up)","Solved live for the cell in the write zone. It moves the free-layer arrow and draws the spiral on the sphere."],
+ ["Effective field and thermal noise",T`\begin{gathered}\mathbf{B}_\mathrm{eff}=B_K\,m_z\,\hat{\mathbf{z}}+\mathbf{B}_\mathrm{th}\\\langle B_{\mathrm{th},i}^{2}\rangle=\frac{2\alpha k_BT}{\gamma M_sV\,\Delta t}\end{gathered}`,
+  "T = 300 K","Holds each bit up or down, and the random thermal kicks make every flip a little different."],
+ ["Spin-torque strength",T`a_J=\frac{\hbar\,\eta\,I}{2e\,M_sV}`,
+  "","Set by you: the current bar (← →) gives I, and ↑ / ↓ give its sign."],
+ ["Critical current: torque beats damping",T`\begin{gathered}I_c=\frac{4e}{\hbar}\,\frac{\alpha}{\eta}\,\Delta\,k_BT\\\Delta=\frac{M_sB_KV}{2k_BT}\end{gathered}`,
+  "I_c = "+uA(Ic)+" (Ø40 nm) · "+uA(Ic*f2)+" (BIG Ø56 nm)","The grey ‘too weak’ zone of the current bar ends here."],
+ ["Switching time",T`\begin{gathered}\tau\approx\frac{\ln\!\left(\pi/2\theta_0\right)}{\alpha\gamma B_K\,\left(I/I_c-1\right)}\\\theta_0=\frac{1}{\sqrt{2\Delta}}\end{gathered}`,
+  "Green zone starts at 2.4 I_c (hard mode: 2.8 I_c, shorter window)","Why more current flips faster: the green zone begins where the flip fits inside the write zone."],
+ ["Precession frequency",T`f=\frac{\gamma B_K}{2\pi}`,
+  "f = "+(P.gamma*P.BK/2/Math.PI/1e9).toFixed(1)+" GHz","How fast the arrow circles on the sphere (slowed down by 10⁹)."],
+ ["Spin polarisation from the TMR (Jullière)",T`\mathrm{TMR}=\frac{2\eta^{2}}{1-\eta^{2}}\;\Rightarrow\;\eta=\sqrt{\frac{\mathrm{TMR}}{2+\mathrm{TMR}}}`,
+  "η = "+P.eta.toFixed(2),"Sets the share of spin-↑ (gold) electrons in the cell panel and the strength of the torque."],
+ ["Resistance and read-out",T`\begin{gathered}R_P=\frac{RA}{A},\quad R_{AP}=R_P(1+\mathrm{TMR})\\G(\theta)=\tfrac12(G_P+G_{AP})+\tfrac12(G_P-G_{AP})\cos\theta\end{gathered}`,
+  "R_P = "+(RP/1e3).toFixed(1)+" kΩ · R_AP = "+(RAP/1e3).toFixed(1)+" kΩ (Ø40 nm)","The READ line: low R is 0, high R is 1. The value appears under each cell after reading."],
+ ["Barrier limit",T`\begin{gathered}V=I\,R(\theta)<V_b\\I_\mathrm{max}=\frac{V_b}{R_{AP}}\end{gathered}`,
+  "V_b = 1.4 V · I_max = "+uA(P.Vb/RAP)+" (Ø40 nm) · "+uA(P.Vb*f2/RAP)+" (BIG)","The voltage bar and the red zone: pass 1.4 V and the cell breaks."],
+ ["Bigger cell, same thickness",T`\begin{gathered}\Delta,\;I_c,\;I_\mathrm{max}\propto A\\R\propto\frac{1}{A}\end{gathered}`,
+  "A(Ø56) / A(Ø40) = "+f2.toFixed(2),"Why the green zone jumps for BIG cells."],
+ ["Write energy",T`E=\int I^{2}\,R(\theta)\,dt`,
+  "","Your score: the fJ counter in the top bar and on this screen. Lower is better."]];
+$("eqs").innerHTML=EQS.map(([a,b,v,u],n)=>`<div class="eq"><b>${a}</b><span class="tex raw" data-n="${n}"></span>${v?`<span class="val">${v}</span>`:""}<span class="use">${u}</span></div>`).join("");
+document.querySelectorAll(".tex").forEach(el=>el.textContent=EQS[+el.dataset.n][1]);
+window.renderTeX=()=>{if(!window.katex)return;document.querySelectorAll(".tex").forEach(el=>{try{katex.render(EQS[+el.dataset.n][1],el,{displayMode:true,throwOnError:false});el.classList.remove("raw")}catch(e){}})};
+renderTeX();
+const ROWS=[["Gyromagnetic ratio γ","1.76 × 10¹¹ rad s⁻¹ T⁻¹"],["Anisotropy field B_K","0.5 T"],["Damping α",String(P.alpha)],["Thermal stability Δ (Ø40 nm)",String(P.Delta)],
+ ["Temperature T","300 K"],["Diameters","40 nm, 56 nm"],["TMR","124 %"],["Resistance–area RA","7 Ω µm²"],["Breakdown voltage V_b","1.4 V"],["Game time","1 s on screen = 1 ns"]];
+$("ptab").innerHTML=ROWS.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join("");
+
+try{const mu=new URLSearchParams(location.search).get("menu");if(mu&&!/^\s*javascript:/i.test(mu)){const a=$("menuLink");a.href=mu;a.hidden=false}}catch(e){}
+resize();requestAnimationFrame(frame);
+}
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js" onload="window.renderTeX&&renderTeX()"></script>
+</body>
+</html>
